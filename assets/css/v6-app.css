@@ -245,7 +245,7 @@
 
 /* Compact workspace bottom navigation and reserve scroll room above it. */
 @media(max-width:899px){
- #bottom{left:10px;right:10px;bottom:calc(8px + var(--safe));min-height:54px;padding-bottom:0;border:1px solid var(--ln);border-radius:16px;overflow:hidden}
+ #bottom{left:10px;right:10px;bottom:calc(8px + var(--safe) + var(--badge));min-height:54px;padding-bottom:0;border:1px solid var(--ln);border-radius:16px;overflow:hidden}
  #bottom a{height:54px;gap:2px;padding:2px 1px;font-size:10px;line-height:1.15}
  #bottom a .nb{width:40px;height:24px;border-radius:12px}
  body:not(.nonav) #view{padding-bottom:calc(54px + 22px + var(--safe) + var(--badge)) !important}

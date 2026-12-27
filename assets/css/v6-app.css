@@ -251,3 +251,24 @@
  body:not(.nonav) #view{padding-bottom:calc(54px + 22px + var(--safe) + var(--badge)) !important}
  html.kb body:not(.nonav) #view{padding-bottom:calc(var(--kb) + 24px) !important}
 }
+
+
+/* Phone workspace: dock the navigation flush to the physical screen edge.
+   Reserve its full height in the document so the last control can always scroll clear. */
+@media(max-width:899px){
+  #main{min-height:100vh;min-height:100dvh;overflow:visible}
+  #bottom{
+    left:0!important;right:0!important;bottom:0!important;
+    border-radius:0!important;border-left:0!important;border-right:0!important;
+    margin:0!important;padding-bottom:var(--safe)!important;
+    min-height:calc(54px + var(--safe))!important;
+    box-shadow:0 -5px 18px -12px rgba(0,0,0,.28);
+  }
+  #bottom a{height:54px!important;min-height:54px!important}
+  body:not(.nonav) #view{
+    padding-bottom:calc(54px + var(--safe) + 28px)!important;
+    overflow:visible!important;
+  }
+  html.kb body:not(.nonav) #view{padding-bottom:calc(var(--kb) + 20px)!important}
+  body{overflow-x:hidden;overflow-y:auto}
+}

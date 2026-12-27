@@ -7,7 +7,8 @@ import sys
 if len(sys.argv) != 2:
     sys.exit("Usage: python3 tools/sitemap.py https://your-domain.example")
 base = sys.argv[1].strip().rstrip("/")
-if not base.startswith("https://") or any(c in base for c in "<>\\"' "):
+if (not base.startswith("https://") or any(ch.isspace() for ch in base)
+        or any(ch in base for ch in ['<', '>', '"', "'"])):
     sys.exit("Use a valid https:// site origin without spaces or quotes")
 
 PUBLIC_PAGES = [

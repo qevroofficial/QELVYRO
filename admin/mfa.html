@@ -23,7 +23,21 @@
 'use strict';
 var C=QVCore,box=document.getElementById('box'),m=C&&C.client&&C.client.auth.mfa,esc=C&&C.esc;
 if(!C||!C.configured){if(C)C.setupMissing();return;}
-var session=await C.requireSession('../');if(!session)return;
+function withTimeout(promise,ms,label){
+ var timer;
+ return Promise.race([
+  Promise.resolve(promise),
+  new Promise(function(_,reject){timer=setTimeout(function(){reject(new Error(label+' timed out. Check your connection, then retry.'));},ms);})
+ ]).finally(function(){clearTimeout(timer);});
+}
+var session;
+try{session=await withTimeout(C.requireSession('../'),12000,'Secure session check');}
+catch(err){
+ box.innerHTML='<h1>Secure sign-in could not continue</h1><p class="qv-err" role="alert">'+C.esc(C.msg(err))+'</p><button class="qv-btn pri" id="retry-session" type="button">Retry</button> <a class="qv-btn" href="login.html">Back to owner sign-in</a>';
+ document.getElementById('retry-session').addEventListener('click',function(){location.reload();});
+ return;
+}
+if(!session)return;
 var heading='<h1>Two-factor sign-in</h1><p class="qv-mu">Enter the current 6-digit code from your authenticator app. Codes refresh automatically every 30 seconds.</p>';
 function message(id,value){var el=document.getElementById(id);if(el)el.textContent=value||'';}
 function showFailure(err,id){message(id,C.msg(err));}

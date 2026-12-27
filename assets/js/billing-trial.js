@@ -4,7 +4,7 @@
  function hideFree(){if(!box)return;Array.prototype.forEach.call(box.querySelectorAll('.qv-plan'),function(card){var h=card.querySelector('h3');if(h&&h.textContent.trim().toLowerCase()==='free')card.remove()})}
  if(box){hideFree();new MutationObserver(hideFree).observe(box,{childList:true,subtree:true})}
  var copy=document.querySelector('.qv-console>p[style*="font-size"]');
- if(copy)copy.textContent='No automatic charge is made when a trial ends. Choose and pay for a plan to continue. Existing workspace data is retained if access expires.';
+ if(copy)copy.textContent='Choose and pay for a plan to continue. Existing workspace data is retained if access expires.';
  if(!org)return;
  try{
   var r=await C.client.rpc('org_trial_status',{p_org:org});if(r.error)throw r.error;var t=r.data||{};
@@ -12,7 +12,8 @@
   var card=document.createElement('div');card.className='qv-note';card.style.marginBottom='18px';
   if(t.trial_active&&t.trial_ends_at){
    var end=new Date(t.trial_ends_at);
-   card.innerHTML='<b>7-day full-access trial</b><p style="margin:4px 0 0">Your trial ends '+C.esc(end.toLocaleString())+'. Choose a plan before expiry to keep full workspace access. No automatic charge will be made.</p><p id="trial-clock" style="margin:6px 0 0;font-weight:700"></p>';var clock=card.querySelector('#trial-clock');function tick(){var left=Math.max(0,end.getTime()-Date.now()),total=Math.floor(left/1000),days=Math.floor(total/86400),hours=Math.floor((total%86400)/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;clock.textContent='Time remaining: '+days+'d '+hours+'h '+minutes+'m '+seconds+'s'}tick();window.setInterval(tick,1000);
+   var started=t.trial_started_at?new Date(t.trial_started_at):new Date(end.getTime()-7*86400000),duration=Math.max(1,Math.ceil((end.getTime()-started.getTime())/86400000));
+   card.innerHTML='<b>'+duration+'-day full-access trial</b><p style="margin:4px 0 0">Your trial ends '+C.esc(end.toLocaleString())+'. Choose a plan before expiry to keep full workspace access. No automatic charge will be made.</p><p id="trial-clock" style="margin:6px 0 0;font-weight:700"></p>';var clock=card.querySelector('#trial-clock');function tick(){var left=Math.max(0,end.getTime()-Date.now()),total=Math.floor(left/1000),days=Math.floor(total/86400),hours=Math.floor((total%86400)/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;clock.textContent='Time remaining: '+days+'d '+hours+'h '+minutes+'m '+seconds+'s'}tick();window.setInterval(tick,1000);
   }else if(t.trial_status==='expired'||!t.has_access){
    card.innerHTML='<b>Trial access has ended.</b><p style="margin:4px 0 0">Workspace actions are locked until a paid plan is activated. Your existing data remains available and has not been deleted.</p>';
   }else if(t.paid_active){

@@ -19,6 +19,17 @@
 <script src="../assets/js/qv-core.js"></script>
 <script src="mfa-guard.js"></script>
 <script>
+/* Never leave the MFA page on its static Loading placeholder if an earlier script fails. */
+(function(){
+ var box=document.getElementById('box');
+ function fatal(message){
+  if(!box||!/^Loading…?$/.test((box.textContent||'').trim()))return;
+  box.innerHTML='<h1>Secure sign-in could not continue</h1><p class="qv-err" role="alert">'+String(message||'The MFA page could not start. Reload and try again.').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];})+'</p><button class="qv-btn pri" type="button" onclick="location.reload()">Retry</button> <a class="qv-btn" href="login.html">Back to owner sign-in</a>';
+ }
+ window.addEventListener('error',function(e){fatal(e.message||'A script failed to load.');});
+ window.addEventListener('unhandledrejection',function(e){var r=e.reason;fatal(r&&r.message||'A secure sign-in request failed.');});
+ setTimeout(function(){fatal('The MFA page did not finish starting. Check your connection and retry.');},20000);
+})();
 (async function(){
 'use strict';
 var C=QVCore,box=document.getElementById('box'),m=C&&C.client&&C.client.auth.mfa,esc=C&&C.esc;

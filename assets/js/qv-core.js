@@ -60,7 +60,7 @@
     var isAdminPage = location.pathname.indexOf('/admin/') >= 0 && location.pathname.indexOf('/admin/login.html') < 0;
     var s = await getSession();
     if (!s) {
-      if (isAdminPage) { location.replace((back || '') + 'login.html'); return null; }
+      if (isAdminPage) { location.replace('login.html'); return null; }
       var parts = location.pathname.split('/'), file = parts.pop() || 'index.html', dir = back ? (parts.pop() + '/') : '';
       location.replace(back + 'auth.html?next=' + encodeURIComponent(dir + file + location.search)); return null;
     }
@@ -69,7 +69,7 @@
       var owner = await client.rpc('am_i_platform_admin');
       if (owner.error || owner.data !== true) {
         await client.auth.signOut();
-        location.replace((back || '') + 'login.html');
+        location.replace('login.html');
         return null;
       }
     }

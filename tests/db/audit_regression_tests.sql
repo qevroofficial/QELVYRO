@@ -105,7 +105,7 @@ reset role;
 select pg_temp.ok('number counters have no direct grants', not has_table_privilege('anon','public.number_counters','select') and not has_table_privilege('authenticated','public.number_counters','update'));
 
 -- 8. CMS restore keeps the live page; unpublish works
-set role authenticated; select pg_temp.act('root');
+set role authenticated; select pg_temp.act_owner('root');
 insert into ids select 'page', public.platform_save_page(null,'audit-page','Audit page','','','index,follow','{"sections":[{"type":"text","body":"v1"}]}');
 select public.platform_publish_page(pg_temp.u('page'),true);
 select public.platform_save_page(pg_temp.u('page'),'audit-page','Audit page','','','index,follow','{"sections":[{"type":"text","body":"v2 draft"}]}');

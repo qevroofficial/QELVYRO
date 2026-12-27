@@ -59,6 +59,15 @@
   async function requireSession(back) {
     var s = await getSession();
     if (!s) { var parts = location.pathname.split('/'), file = parts.pop() || 'index.html', dir = back ? (parts.pop() + '/') : ''; location.replace(back + 'auth.html?next=' + encodeURIComponent(dir + file + location.search)); return null; }
+    /* Every protected admin page revalidates the server-side owner session. */
+    if (/\\/admin\\//.test(location.pathname) && !/\\/admin\\/(login|mfa)\\.html$/.test(location.pathname)) {
+      var owner = await client.rpc('am_i_platform_admin');
+      if (owner.error || owner.data !== true) {
+        await client.auth.signOut();
+        location.replace((back || '') + 'login.html');
+        return null;
+      }
+    }
     return s;
   }
   function safeNext(n, fallback) { return (n && /^[a-zA-Z0-9_\-\/\.]+(\?[a-zA-Z0-9_\-=&%\.]*)?$/.test(n) && n.indexOf('//') < 0 && n.indexOf('..') < 0) ? n : fallback; }

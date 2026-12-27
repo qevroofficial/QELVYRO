@@ -16,7 +16,7 @@ assert.match(migration,/platform_set_role[\s\S]*?role assignment is disabled/i);
 assert.match(migration,/platform_revoke_role[\s\S]*?role assignment is disabled/i);
 assert.match(migration,/revoke all on public\.platform_admins from public, anon, authenticated/i);
 assert.match(core,/am_i_platform_admin/);
-assert.match(core,/platform\/login\.html/);
+assert.match(core,/\/admin\/login\.html/);
 assert.match(login,/signInWithPassword/);
 assert.match(login,/am_i_platform_owner_identity/);
 assert.match(mfa,/platform_owner_start_session/);

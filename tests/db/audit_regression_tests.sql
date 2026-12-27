@@ -135,7 +135,7 @@ select pg_temp.ok('analyst cannot create coupons', pg_temp.refused($q$select pub
 select pg_temp.ok('analyst cannot review payments', pg_temp.refused($q$select public.platform_review_manual_payment(gen_random_uuid(),true,'')$q$));
 
 -- 11. admin actions on missing targets must not report success
-select pg_temp.act('root');
+select pg_temp.act_owner('root');
 select pg_temp.ok('suspending a missing workspace fails', pg_temp.refused('select public.admin_set_org_status(gen_random_uuid(),''suspended'',''x'')'));
 select pg_temp.ok('suspending a missing user fails', pg_temp.refused('select public.admin_set_user_status(gen_random_uuid(),''suspended'',''x'')'));
 

@@ -8,7 +8,10 @@ const configJs = await readFile(new URL('../../assets/js/config.js', import.meta
 assert.ok(html.indexOf('assets/js/config.js') < html.indexOf('assets/js/qv-core.js'), 'config must load before QVCore initializes');
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x => x[1]).find(x => x.includes("var C=QVCore,box=document.getElementById('plans')"));
 assert.ok(script, 'pricing catalogue script exists');
-assert.match(script,/eq\('is_archived',false\)/,'only active published plans are queried');
+assert.match(script,/eq\('is_archived',false\)/,'only active plans are queried');
+assert.match(script,/eq\('is_public',true\)/,'hidden plans never appear in public pricing');
+assert.match(script,/marketing_features/,'website feature bullets are read from the editable plan catalogue');
+assert.match(script,/is_featured/,'featured plan state is read from the catalogue');
 assert.match(script,/features/,'included feature flags come from each database plan');
 assert.doesNotMatch(configJs,/PLAN_PRICES/,'no static plan price fallback remains in browser config');
 assert.match(publicJs,/querySelector\('\.qv-price'\)/,'comparison table reads the price node even when a plan description exists');

@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const appCss=await readFile(new URL('../../app/app.css',import.meta.url),'utf8');
+const mobileCss=await readFile(new URL('../../assets/css/v6-app.css',import.meta.url),'utf8');
+assert.match(appCss,/#bottom\{[^}]*position:fixed/s);
+assert.match(mobileCss,/min-height:54px/);
+assert.match(mobileCss,/#bottom a\{[^}]*height:54px/s);
+assert.match(mobileCss,/body:not\(\.nonav\) #view\{padding-bottom:calc\(54px \+ 22px \+ var\(--safe\) \+ var\(--badge\)\) !important/s);
+assert.match(mobileCss,/html\.kb body:not\(\.nonav\) #view/);
+console.log('workspace_bottom_nav_test: PASS');

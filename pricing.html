@@ -34,12 +34,16 @@ function unavailable(message){var email=C.config&&C.config.SUPPORT_EMAIL,contact
 if(!C||!C.client){unavailable('The pricing service is not connected. Please try again later.');return;}
 async function loadPlans(){
  try{
-  var r=await C.client.from('plans').select('id,name,description,max_members,max_records,features,sort_order,price_paisa,billing_days,is_archived').eq('is_archived',false).neq('id','free').order('sort_order');
+  var r=await C.client.from('plans').select('id,name,description,max_members,max_records,features,marketing_features,sort_order,price_paisa,billing_days,is_archived,is_public,is_featured').eq('is_archived',false).eq('is_public',true).neq('id','free').order('sort_order');
   if(r.error)throw r.error;
   var rows=r.data||[];
   if(!rows.length){unavailable('No paid plans are currently published. Please check again later.');return;}
   function priceOf(p){if(p.price_paisa!=null){var amount=(p.price_paisa/100).toLocaleString(undefined,{maximumFractionDigits:2});return 'Rs '+amount+(p.billing_days!=null?' / '+p.billing_days+' days':'');}return 'Contact us';}
-  box.innerHTML=rows.map(function(p){var f=p.features||{},included=[];if(f.multi_user===true)included.push('Team members and invitations');if(f.export===true)included.push('Backup and CSV export');var list=included.length?'<ul><li>'+included.map(C.esc).join('</li><li>')+'</li></ul>':'';return '<div class="qv-card qv-plan"><h3>'+C.esc(p.name)+'</h3>'+(p.description?'<p class="qv-mu">'+C.esc(p.description)+'</p>':'')+'<div class="qv-price">'+C.esc(priceOf(p))+'</div><ul><li>'+(p.max_members==null?'Unlimited members':'Up to '+Number(p.max_members).toLocaleString()+' members')+'</li><li>'+(p.max_records==null?'Unlimited records':'Up to '+Number(p.max_records).toLocaleString()+' records')+'</li></ul>'+list+'<a class="qv-btn pri" href="auth.html?mode=signup">Get started</a></div>'}).join('');
+  box.innerHTML=rows.map(function(p){
+   var items=Array.isArray(p.marketing_features)?p.marketing_features:[];
+   var list=items.length?'<ul><li>'+items.map(C.esc).join('</li><li>')+'</li></ul>':'';
+   return '<div class="qv-card qv-plan'+(p.is_featured?' featured':'')+'">'+(p.is_featured?'<span class="qv-pill">Recommended</span>':'')+'<h3>'+C.esc(p.name)+'</h3>'+(p.description?'<p class="qv-mu">'+C.esc(p.description)+'</p>':'')+'<div class="qv-price">'+C.esc(priceOf(p))+'</div><ul><li>'+(p.max_members==null?'Unlimited members':'Up to '+Number(p.max_members).toLocaleString()+' members')+'</li><li>'+(p.max_records==null?'Unlimited records':'Up to '+Number(p.max_records).toLocaleString()+' records')+'</li></ul>'+list+'<a class="qv-btn pri" href="auth.html?mode=signup">Get started</a></div>';
+  }).join('');
  }catch(e){unavailable('We could not load current prices and limits. Please try again later.');}
 }
 await loadPlans();

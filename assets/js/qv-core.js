@@ -76,7 +76,14 @@
     return s;
   }
   function safeNext(n, fallback) { return (n && /^[a-zA-Z0-9_\-\/\.]+(\?[a-zA-Z0-9_\-=&%\.]*)?$/.test(n) && n.indexOf('//') < 0 && n.indexOf('..') < 0) ? n : fallback; }
-  async function signOut(to) { try { if (client) await client.auth.signOut(); } catch (e) { } try { localStorage.removeItem('qv_org'); localStorage.removeItem('qv_ctx'); } catch (e) { } location.href = to || '/'; }
+  async function signOut(to) {
+    if (client && location.pathname.indexOf('/admin/') >= 0) {
+      try { await client.rpc('platform_owner_end_session'); } catch (e) { }
+    }
+    try { if (client) await client.auth.signOut(); } catch (e) { }
+    try { localStorage.removeItem('qv_org'); localStorage.removeItem('qv_ctx'); } catch (e) { }
+    location.href = to || '/';
+  }
   async function myWorkspaces() {
     var r = await client.from('memberships').select('role, organizations(id,name,status,plan_id,created_at)').order('created_at', { ascending: true });
     if (r.error) throw r.error;

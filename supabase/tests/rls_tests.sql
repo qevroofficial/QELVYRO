@@ -134,7 +134,7 @@ do $$ declare o jsonb; n int; begin
   select count(*) into n from public.records; if n<>0 then raise exception 'platform admin can read tenant records!'; end if;
   -- migration 010 disables manual plan assignment on purpose
   begin
-    perform public.admin_set_org_plan((select v from ids where k='orgA'), 'pro');
+    perform public.admin_set_org_plan((select v from ids where k='orgA'), 'growth-v2');
     raise exception 'manual plan assignment must stay disabled';
   exception when others then
     if sqlerrm not like '%Manual plan assignment is disabled%' then raise; end if;
@@ -173,7 +173,7 @@ end $$;
 -- ===== bill numbers =====
 reset role;
 update public.plans set max_records=null where id=(select plan from limited);
-update public.plans set price_paisa=150000, billing_days=30 where id='pro';
+update public.plans set price_paisa=150000, billing_days=30 where id='growth-v2';
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 create temp table nums(a bigint, b bigint, c bigint); grant all on nums to public;
@@ -195,11 +195,11 @@ update public.trial_claims set status='expired', started_at=now()-interval '9 da
 update public.organizations set plan_id='free', plan_until=null, trial_status='expired' where id=(select v from ids where k='orgB');
 set role authenticated; select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 create temp table ord(id uuid, ref text, amt int); grant all on ord to public;
-insert into ord select order_id, txn_ref, amount_paisa from public.create_plan_order((select v from ids where k='orgB'),'pro');
+insert into ord select order_id, txn_ref, amount_paisa from public.create_plan_order((select v from ids where k='orgB'),'growth-v2');
 do $$ declare x ord; begin select * into x from ord; if x.amt<>150000 or length(x.ref)<>20 then raise exception 'bad order: % %', x.amt, x.ref; end if; end $$;
 select pg_temp.expect_fail($q$select * from public.create_plan_order((select v from ids where k='orgB'),'free')$q$, 'buying a plan with no online price');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a2');   -- manager of org A
-select pg_temp.expect_fail($q$select * from public.create_plan_order((select v from ids where k='orgA'),'pro')$q$, 'non-owner buying a plan');
+select pg_temp.expect_fail($q$select * from public.create_plan_order((select v from ids where k='orgA'),'growth-v2')$q$, 'non-owner buying a plan');
 select pg_temp.expect_fail($q$select public.complete_plan_order('x', true, '000', 'ok', 1)$q$, 'normal user completing an order');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 select pg_temp.expect_fail($q$update public.plan_orders set status='paid'$q$, 'user marking own order paid');
@@ -214,7 +214,7 @@ do $$ declare r jsonb; x ord; oid uuid; ref2 text; begin
   if (select plan_id from public.organizations where id=(select v from ids where k='orgB'))<>'free' then raise exception 'plan changed by failed payment'; end if;
 end $$;
 set role authenticated; select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
-insert into ord select order_id, txn_ref, amount_paisa from public.create_plan_order((select v from ids where k='orgB'),'pro');
+insert into ord select order_id, txn_ref, amount_paisa from public.create_plan_order((select v from ids where k='orgB'),'growth-v2');
 reset role; set role service_role;
 do $$ declare r jsonb; x text; begin select ref into x from ord order by amt limit 1 offset 0;
   select ref into x from ord offset 1 limit 1;
@@ -226,7 +226,7 @@ end $$;
 reset role;
 do $$ declare u timestamptz; begin
   select plan_until into u from public.organizations where id=(select v from ids where k='orgB');
-  if (select plan_id from public.organizations where id=(select v from ids where k='orgB'))<>'pro' or u < now()+interval '29 days' or u > now()+interval '31 days' then raise exception 'plan not upgraded for 30 days: %', u; end if;
+  if (select plan_id from public.organizations where id=(select v from ids where k='orgB'))<>'growth-v2' or u < now()+interval '29 days' or u > now()+interval '31 days' then raise exception 'plan not upgraded for 30 days: %', u; end if;
 end $$;
 -- expiry falls back to free limits without deleting anything
 update public.organizations set plan_until = now() - interval '1 day' where id=(select v from ids where k='orgB');
@@ -276,8 +276,8 @@ do $$ begin if (select email from public.profiles where id='00000000-0000-0000-0
 -- editing an existing record at the plan limit must still work; a new record must not
 -- orgB's paid period expired above; give it an active paid period so writes are allowed
 reset role;
-update public.organizations set plan_id='pro', plan_until=now()+interval '30 days' where id=(select v from ids where k='orgB');
-update public.plans set max_records=3 where id='pro';
+update public.organizations set plan_id='growth-v2', plan_until=now()+interval '30 days' where id=(select v from ids where k='orgB');
+update public.plans set max_records=3 where id='growth-v2';
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 select public.push_records((select v from ids where k='orgB'), '[{"c":"items","id":"x1","data":{"id":"x1"},"ts":10},{"c":"items","id":"x2","data":{"id":"x2"},"ts":10},{"c":"items","id":"x3","data":{"id":"x3"},"ts":10},{"c":"items","id":"x4","data":{"id":"x4"},"ts":10}]');

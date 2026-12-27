@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Billing operations · QELVYRO</title><meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="../assets/css/qv.css"><link rel="stylesheet" href="../assets/css/vip.css"><link rel="stylesheet" href="../assets/css/v6.css">
+<link rel="stylesheet" href="../assets/css/v6-admin.css">
+</head>
+<body class="qv-page adm-x p-owner-billing">
+<a class="qv-skip" href="#main">Skip to content</a><header class="qv-hdr"><div class="qv-wrap">
+<a class="qv-logo" href="index.html"><img src="../assets/img/logo-mark.svg" alt="">QELVYRO <span class="qv-pill">Owner billing</span></a>
+<nav class="qv-nav"><a href="owner-manual-payments.html">Manual payments</a><a href="owner-control.html">Control centre</a><a href="owner-cms.html">CMS</a><a href="owner-content.html">Website text</a><a href="owner-roles.html">Roles</a><button class="qv-btn sm" id="theme">Theme</button><button class="qv-btn sm" id="out">Sign out</button></nav>
+</div></header><nav class="side" aria-label="Admin sections"><a href="index.html">Overview</a><a href="owner-control.html">Control centre</a><a href="owner-manual-payments.html">Manual payments</a><a href="owner-plans.html">Plans</a><a href="owner-billing.html" aria-current="page">Billing</a><a href="owner-analytics.html">Analytics</a><a href="owner-support.html">Support</a><a href="owner-cms.html">Website content</a><a href="owner-content.html">Website text</a><a href="owner-brand.html">Brand</a><a href="owner-email.html">Emails</a><a href="owner-features.html">Features</a><a href="owner-roles.html">Roles</a></nav>
+<main id="main" class="qv-console"><h1>Billing operations</h1>
+<p class="qv-mu">Audited coupon configuration, invoice ledger and payment summaries. Gateway credentials and payment approvals are never exposed here.</p>
+<div id="gate" class="qv-card">Checking owner access…</div>
+<div id="content" hidden>
+<section><h2>Payment overview</h2><div class="qv-grid qv-g3" id="summary"><div class="qv-stat">Loading…</div></div></section>
+<section style="margin-top:28px"><h2>Create or update coupon</h2>
+<p class="qv-note">Coupons are saved and audited here, but checkout does not apply them yet: customers cannot redeem a code.</p>
+<form id="coupon-form" class="qv-card">
+<input type="hidden" id="coupon-id">
+<div class="qv-grid qv-g2">
+<label class="qv-fld"><span>Code</span><input class="qv-in" id="code" minlength="3" maxlength="32" pattern="[A-Za-z0-9_-]+" required placeholder="WELCOME10"></label>
+<label class="qv-fld"><span>Description</span><input class="qv-in" id="description" maxlength="300"></label>
+<label class="qv-fld"><span>Discount type</span><select class="qv-in" id="discount-type"><option value="percent">Percent (basis points)</option><option value="fixed">Fixed amount (minor currency units)</option></select></label>
+<label class="qv-fld"><span>Discount value</span><input class="qv-in" id="discount-value" type="number" min="1" step="1" required></label>
+<label class="qv-fld"><span>Currency</span><select class="qv-in" id="currency"><option>PKR</option><option>USD</option></select></label>
+<label class="qv-fld"><span>Maximum redemptions (blank = no cap)</span><input class="qv-in" id="max-redemptions" type="number" min="1"></label>
+<label class="qv-fld"><span>Starts at (optional)</span><input class="qv-in" id="starts-at" type="datetime-local"></label>
+<label class="qv-fld"><span>Ends at (optional)</span><input class="qv-in" id="ends-at" type="datetime-local"></label>
+<label class="qv-fld"><span>Eligible plan IDs (comma-separated, blank = all)</span><input class="qv-in" id="eligible-plans" placeholder="pro,business"></label>
+<label class="qv-fld"><span>Availability</span><select class="qv-in" id="active"><option value="true">Active</option><option value="false">Paused</option></select></label>
+</div>
+<p class="qv-mu">For percent discounts, enter basis points: 1000 = 10%, 10000 = 100%. Fixed values use minor currency units (PKR paisa / USD cents). Coupon creation is audited.</p>
+<p class="qv-err" id="coupon-error" role="alert"></p><div class="qv-row"><button class="qv-btn pri" type="submit">Save coupon</button><button class="qv-btn" type="reset" id="reset-coupon">Clear form</button></div>
+</form></section>
+<section style="margin-top:28px"><h2>Coupons</h2><div class="qv-card"><div class="qv-scroll"><table class="qv-tbl"><thead><tr><th>Code</th><th>Discount</th><th>Redemptions</th><th>Window</th><th>Status</th><th></th></tr></thead><tbody id="coupons"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></div></section>
+<section style="margin-top:28px"><h2>Invoices</h2><div class="qv-card"><div class="qv-scroll"><table class="qv-tbl"><thead><tr><th>Invoice</th><th>Plan</th><th>Total</th><th>Status</th><th>Issued</th></tr></thead><tbody id="invoices"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></div></section>
+<p id="status" class="qv-note" role="status" aria-live="polite" hidden></p>
+</div></main>
+<script src="../assets/vendor/supabase.js"></script><script src="../assets/js/config.js"></script><script src="../assets/js/qv-core.js"></script><script src="owner-billing.js"></script>
+<script src="../assets/js/vip.js"></script><script src="../assets/js/v6.js" defer></script>
+<script src="../assets/js/v6-admin.js" defer></script>
+</body></html>

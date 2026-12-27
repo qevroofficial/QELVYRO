@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>QELVYRO workspace</title>
+<meta name="description" content="QELVYRO: build, manage and grow your business.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FAFAF9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="QELVYRO">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" id="favicon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" id="touchicon" href="../assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/css/qv.css">
+<link rel="stylesheet" href="app.css">
+<style id="printStyle"></style>
+<link rel="stylesheet" href="../assets/css/vip.css"><link rel="stylesheet" href="../assets/css/v6.css">
+<link rel="stylesheet" href="../assets/css/v6-app.css">
+</head>
+<body>
+<a class="qv-skip" href="#view">Skip to workspace</a>
+<div id="boot" style="position:fixed;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:24px;font-weight:600">Loading QELVYRO...</div>
+<div id="app">
+<nav id="side" aria-label="Main menu"></nav>
+<div id="main">
+<header id="top"><a id="bk" class="bk hide" href="#/home" aria-label="Back"></a><span id="tlogo" class="hide" aria-hidden="true"></span><h1 id="ttl" aria-live="polite" aria-atomic="true">QELVYRO</h1><div id="tact"></div></header>
+<main id="view" tabindex="-1" aria-label="Workspace content"></main>
+</div>
+<nav id="bottom" aria-label="Main menu"></nav>
+</div>
+<div id="wiz"></div>
+<div id="ovroot"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="printArea"></div>
+<noscript><p style="padding:24px">QELVYRO needs JavaScript. Please turn it on in your browser settings.</p></noscript>
+<script src="../assets/vendor/supabase.js"></script>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/qv-core.js"></script>
+<script src="../assets/js/qv-gate.js"></script>
+<script>if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('../sw.js').catch(function () { });</script>
+<script src="../assets/js/vip.js"></script><script src="../assets/js/v6.js" defer></script>
+</body>
+</html>

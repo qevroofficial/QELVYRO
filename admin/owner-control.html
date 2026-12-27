@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Owner Control Centre · QELVYRO</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/img/favicon-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+<link rel="icon" href="../assets/img/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../assets/css/qv.css">
+<link rel="stylesheet" href="../assets/css/vip.css"><link rel="stylesheet" href="../assets/css/v6.css">
+<link rel="stylesheet" href="../assets/css/v6-admin.css">
+</head>
+<body class="qv-page adm-x p-owner-control">
+<a class="qv-skip" href="#main">Skip to content</a>
+<header class="qv-hdr"><div class="qv-wrap">
+<a class="qv-logo" href="index.html"><img src="../assets/img/logo-mark.svg" alt="" id="mark">QELVYRO <span class="qv-pill">Owner Control</span></a>
+<nav class="qv-nav"><a href="index.html">Platform overview</a><a href="mfa.html">Two-factor</a><a href="owner-cms.html">Website CMS</a><a href="owner-content.html">Website text</a><a href="owner-roles.html">Staff roles</a><a href="owner-brand.html">Brand</a><a href="owner-features.html">Features</a><a href="owner-support.html">Support</a><a href="owner-billing.html">Billing</a><a href="owner-email.html">Email templates</a><a href="owner-plans.html">Plan catalogue</a><a href="owner-analytics.html">Analytics</a><button class="qv-btn sm" id="theme">Theme</button><button class="qv-btn sm" id="out">Sign out</button></nav>
+</div></header><nav class="side" aria-label="Admin sections"><a href="index.html">Overview</a><a href="owner-control.html" aria-current="page">Control centre</a><a href="owner-manual-payments.html">Manual payments</a><a href="owner-plans.html">Plans</a><a href="owner-billing.html">Billing</a><a href="owner-analytics.html">Analytics</a><a href="owner-support.html">Support</a><a href="owner-cms.html">Website content</a><a href="owner-content.html">Website text</a><a href="owner-brand.html">Brand</a><a href="owner-email.html">Emails</a><a href="owner-features.html">Features</a><a href="owner-roles.html">Roles</a></nav>
+<main id="main" class="qv-console">
+<h1>Owner Control Centre</h1>
+<p class="qv-mu">Secure platform operations. Changes are validated on the server and recorded in the platform audit log.</p>
+<div id="gate" class="qv-card">Checking owner access…</div>
+<div id="content" hidden>
+<section aria-labelledby="overview-title">
+<h2 id="overview-title">Platform overview</h2>
+<div id="stats" class="qv-grid qv-g3"><div class="qv-stat">Loading…</div></div>
+</section>
+<section aria-labelledby="trial-title" style="margin-top:28px">
+<h2 id="trial-title">Free-trial policy</h2>
+<p class="qv-mu">New eligible accounts receive one full-access trial. Duration changes apply to future trials only; existing end dates are not silently rewritten.</p>
+<form id="trial-form" class="qv-card">
+<div class="qv-grid qv-g2">
+<label class="qv-fld"><span>Trial duration (days, 1–14)</span><input class="qv-in" id="duration" type="number" min="1" max="14" required></label>
+<label class="qv-fld"><span>Reminder hours before expiry</span><input class="qv-in" id="reminders" placeholder="48,24" required></label>
+</div>
+<p class="qv-err" id="trial-error" role="alert"></p>
+<button class="qv-btn pri" type="submit" id="save-trial">Save trial policy</button>
+</form>
+</section>
+<section aria-labelledby="plans-title" style="margin-top:28px">
+<h2 id="plans-title">Pricing plans &amp; entitlements</h2>
+<p class="qv-mu">PKR pricing is used by the current JazzCash checkout. The internal expired-access state is not a sellable plan.</p>
+<div class="qv-card"><div class="qv-scroll"><table class="qv-tbl">
+<thead><tr><th>Plan</th><th>Price</th><th>Interval</th><th>Members</th><th>Records</th><th></th></tr></thead>
+<tbody id="plan-rows"><tr><td colspan="6">Loading…</td></tr></tbody>
+</table></div></div>
+</section>
+<section aria-labelledby="override-title" style="margin-top:28px">
+<h2 id="override-title">Trial support actions</h2>
+<p class="qv-mu">Use only for a genuine support case. Every extension or revocation requires a reason and is audited.</p>
+<form id="override-form" class="qv-card">
+<div class="qv-grid qv-g2">
+<label class="qv-fld"><span>Workspace ID</span><input class="qv-in" id="org-id" placeholder="Workspace UUID" required></label>
+<label class="qv-fld"><span>Action</span><select class="qv-in" id="trial-action"><option value="extend">Extend trial</option><option value="revoke">Revoke trial</option></select></label>
+<label class="qv-fld"><span>Extension days (1–14)</span><input class="qv-in" id="extend-days" type="number" min="1" max="14" value="1"></label>
+<label class="qv-fld"><span>Reason (required)</span><input class="qv-in" id="reason" maxlength="300" minlength="8" required></label>
+</div>
+<p class="qv-err" id="override-error" role="alert"></p>
+<button class="qv-btn" type="submit">Apply audited trial action</button>
+</form>
+</section>
+<p id="status" class="qv-note" role="status" aria-live="polite" style="margin-top:24px" hidden></p>
+</div>
+</main>
+<script src="../assets/vendor/supabase.js"></script>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/qv-core.js"></script>
+<script src="owner-control.js"></script>
+<script src="../assets/js/vip.js"></script><script src="../assets/js/v6.js" defer></script>
+<script src="../assets/js/v6-admin.js" defer></script>
+</body></html>

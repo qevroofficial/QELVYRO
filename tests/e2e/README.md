@@ -1,0 +1,1 @@
+Developer-only browser tests (Python + Playwright). They serve the site locally and intercept Supabase calls with an in-memory mock, so they check the app's behaviour, not a real Supabase project. Paths inside the scripts point at /tmp/e2e/site: copy the project there and replace assets/js/config.js with a mock URL (https://mock.supabase.co) first.

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plans · QELVYRO</title>
+<meta name="description" content="QELVYRO plan limits for members and records.">
+<meta name="theme-color" content="#FAFAF9">
+<link rel="icon" href="assets/img/favicon-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+<link rel="icon" href="assets/img/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="QELVYRO">
+<meta property="og:title" content="Plans · QELVYRO">
+<meta property="og:description" content="QELVYRO plan limits for members and records.">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="assets/css/site.css"><link rel="stylesheet" href="assets/css/v6.css">
+<link rel="stylesheet" href="assets/css/v6-pages.css">
+</head>
+<body class="v-pricing qv-page price-x">
+<a class="qv-skip" href="#main">Skip to content</a>
+<header class="qv-hdr"><div class="qv-wrap"><a class="qv-logo" href="index.html" data-edit-href="s_fd1c87beaa"><img src="assets/img/logo-mark.svg" alt=""><qv-t data-edit="s_f1635af9d6">QELVYRO</qv-t></a><nav class="qv-nav" aria-label="Main"><a href="features.html" data-edit-href="s_eff167deaf" data-edit="s_fc338f87a0">Features</a><a href="pricing.html" aria-current="page" data-edit-href="s_c1b779ea56" data-edit="s_cf2e5f26fe">Plans</a><a href="security.html" data-edit-href="s_9d8ec07924" data-edit="s_f25ce1b8a3">Security</a><a href="about.html" data-edit-href="s_b5bf5985b0" data-edit="s_6b21fb791a">About</a><a href="auth.html" data-edit-href="s_c3ac57233c" data-edit="s_ada2e9e96f">Sign in</a><a class="qv-btn pri" href="auth.html?mode=signup" data-edit-href="s_59bc2e38ee" data-edit="s_ccffc41478">Start free</a></nav></div></header>
+<main id="main">
+<section class="qv-hero"><div class="qv-wrap"><h1><qv-t data-edit="p_cf2e5f26fe">Plans</qv-t> <span class="script" data-edit="p_5097c96dd3">that grow with you</span></h1><p class="lead" data-edit="p_dbf2e6a920">Plans set how many people and records a workspace can hold. Limits are enforced by the database.</p>
+<div class="qv-note" data-edit="p_2c0188a67c">Start with seven days of full access. Then pay by JazzCash, EasyPaisa or SadaPay and upload your receipt. Plans never renew on their own.</div>
+<div class="qv-grid qv-g3" id="plans" role="status" aria-live="polite"><div class="qv-card" data-edit="p_9051186aed">Loading plans&hellip;</div></div></div></section>
+<script src="assets/vendor/supabase.js"></script><script src="assets/js/config.js"></script><script src="assets/js/qv-core.js"></script><script src="assets/js/qv-content.js"></script>
+<script>
+(async function(){
+var C=QVCore,box=document.getElementById('plans');
+function unavailable(message){var email=C.config&&C.config.SUPPORT_EMAIL,contact=email?'<a class="qv-btn" href="mailto:'+encodeURIComponent(email).replace(/%40/gi,'@')+'">Contact support</a>':'';box.innerHTML='<div class="qv-card qv-plan-state"><h3>Plans are unavailable right now</h3><p class="qv-mu">'+C.esc(message)+'</p>'+contact+'</div>';}
+if(!C||!C.client){unavailable('The pricing service is not connected. Please try again later.');return;}
+async function loadPlans(){
+ try{
+  var r=await C.client.from('plans').select('id,name,description,max_members,max_records,features,sort_order,price_paisa,billing_days,is_archived').eq('is_archived',false).neq('id','free').order('sort_order');
+  if(r.error)throw r.error;
+  var rows=r.data||[];
+  if(!rows.length){unavailable('No paid plans are currently published. Please check again later.');return;}
+  function priceOf(p){if(p.price_paisa!=null){var amount=(p.price_paisa/100).toLocaleString(undefined,{maximumFractionDigits:2});return 'Rs '+amount+(p.billing_days!=null?' / '+p.billing_days+' days':'');}return 'Contact us';}
+  box.innerHTML=rows.map(function(p){var f=p.features||{},included=[];if(f.multi_user===true)included.push('Team members and invitations');if(f.export===true)included.push('Backup and CSV export');var list=included.length?'<ul><li>'+included.map(C.esc).join('</li><li>')+'</li></ul>':'';return '<div class="qv-card qv-plan"><h3>'+C.esc(p.name)+'</h3>'+(p.description?'<p class="qv-mu">'+C.esc(p.description)+'</p>':'')+'<div class="qv-price">'+C.esc(priceOf(p))+'</div><ul><li>'+(p.max_members==null?'Unlimited members':'Up to '+Number(p.max_members).toLocaleString()+' members')+'</li><li>'+(p.max_records==null?'Unlimited records':'Up to '+Number(p.max_records).toLocaleString()+' records')+'</li></ul>'+list+'<a class="qv-btn pri" href="auth.html?mode=signup">Get started</a></div>'}).join('');
+ }catch(e){unavailable('We could not load current prices and limits. Please try again later.');}
+}
+await loadPlans();
+if(window.QVLive)window.QVLive.watchPublic(function(ev){if(ev.event_type==='plans.updated')loadPlans()});
+})();
+</script><section class="how"><div class="qv-wrap"><h2><qv-t data-edit="p_fa663166fc">Paying is</qv-t> <span class="script" data-edit="p_db4267a103">three small steps</span></h2><ol><li><b data-edit="p_78b7c9f6d6">Choose</b><span data-edit="p_4c0253ec80">Pick a plan inside your workspace.</span></li><li><b data-edit="p_9bc2575c39">Send</b><span data-edit="p_3c8efa8201">Transfer the amount and keep the receipt.</span></li><li><b data-edit="p_8bdf057f91">Upload</b><span data-edit="p_d61c572505">Add the receipt. The plan starts after it is checked.</span></li></ol></div></section></main>
+<footer><div class="wrap"><p><b data-edit="s_f1635af9d6_2">QELVYRO</b> <qv-t data-edit="s_1ec34e0b6c">Build. Manage. Grow.</qv-t></p><a href="features.html" data-edit-href="s_eff167deaf_2" data-edit="s_fc338f87a0_2">Features</a><a href="pricing.html" data-edit-href="s_c1b779ea56_2" data-edit="s_cf2e5f26fe_2">Plans</a><a href="security.html" data-edit-href="s_9d8ec07924_2" data-edit="s_f25ce1b8a3_2">Security</a><a href="about.html" data-edit-href="s_b5bf5985b0_2" data-edit="s_6b21fb791a_2">About</a><a href="privacy.html" data-edit-href="s_dadf20bc9c" data-edit="s_cf01481f62">Privacy</a><a href="terms.html" data-edit-href="s_a908a88451" data-edit="s_a55a275aa6">Terms</a></div></footer>
+<script>
+(function(){var m=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');var t=null;try{t=localStorage.getItem('qv_theme')}catch(e){}
+function set(d){document.documentElement.setAttribute('data-theme',t||(d?'dark':'light'));var i=document.getElementById('qv-mark');if(i)i.src='assets/img/'+((t||(d?'dark':'light'))==='dark'?'logo-mark-dark.svg':'logo-mark.svg')}
+set(m&&m.matches);if(m&&m.addEventListener)m.addEventListener('change',function(e){set(e.matches)});
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){});})();
+</script>
+<script>(function(){var c=window.QV_CONFIG||{};var s=document.getElementById('qv-support');if(s&&c.SUPPORT_EMAIL){var a=document.createElement('a');a.href='mailto:'+c.SUPPORT_EMAIL;a.textContent='Contact';s.appendChild(a)}})();</script>
+<script src="assets/js/pricing-trial.js"></script>
+<script src="assets/js/v6.js" defer></script>
+<script src="assets/js/v6-public.js"></script>
+</body></html>

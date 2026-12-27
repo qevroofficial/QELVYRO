@@ -1,0 +1,1 @@
+These tests ran on PostgreSQL 16 with a small stand-in for Supabase's `auth` schema (`stub_supabase.sql`). They are for developers. To run: create an empty Postgres database, run `stub_supabase.sql`, then `../setup_all.sql`, then `rls_tests.sql`. Do NOT run `stub_supabase.sql` on a real Supabase project.

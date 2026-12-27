@@ -1,0 +1,34 @@
+(async function(){
+'use strict';
+var C=QVCore,$=function(id){return document.getElementById(id)},selected=null,canWrite=false;
+if(!C.configured){C.setupMissing();return}var s=await C.requireSession('../');if(!s)return;
+$('out').onclick=function(){C.signOut('../index.html')};
+var r=await C.client.rpc('platform_has_permission',{p_permission:'support.read'});
+if(r.error||r.data!==true){$('gate').textContent='Support access denied.';return}
+var w=await C.client.rpc('platform_has_permission',{p_permission:'support.write'});canWrite=!w.error&&w.data===true;
+$('gate').hidden=true;$('panel').hidden=false;$('add').hidden=!canWrite;$('ticket-create').hidden=!canWrite;
+function say(t,b){$('status').textContent=t;$('status').style.color=b?'var(--qv-bad)':'var(--qv-ok)'}
+function node(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+async function loadNotes(){if(!selected)return;var n=await C.client.rpc('platform_list_support_notes',{p_user_id:selected.user_id});if(n.error)throw n.error;$('notes').replaceChildren();(n.data||[]).forEach(function(x){var d=node('article','note'),h=node('strong','',x.status+' · '+new Date(x.created_at).toLocaleString()),p=node('p','',x.internal_note),t=node('small','',(x.tags||[]).join(', '));d.append(h,p,t);$('notes').append(d)});if(!(n.data||[]).length)$('notes').textContent='No support notes yet.'}
+async function search(){var q=$('query').value.trim();if(q.length<3){say('Enter at least three characters.',true);return}var x=await C.client.rpc('platform_search_customers',{p_query:q});if(x.error){say(C.msg(x.error),true);return}$('results').replaceChildren();(x.data||[]).forEach(function(u){var b=node('button','qv-btn result',(u.full_name||u.email)+' · '+u.email+' · '+u.account_status);b.type='button';b.onclick=async function(){selected=u;$('customer').textContent=(u.full_name||u.email)+' · '+u.email;$('add').hidden=!canWrite;$('ticket-create').hidden=!canWrite;try{await loadNotes()}catch(e){say(C.msg(e),true)}};$('results').append(b)});if(!(x.data||[]).length)$('results').textContent='No matching customer accounts.'}
+async function loadComments(id,box){var r=await C.client.rpc('platform_list_ticket_comments',{p_ticket_id:id});if(r.error)throw r.error;box.replaceChildren();(r.data||[]).forEach(function(x){var a=node('article','note'),p=node('p','',x.internal_comment),small=node('small','',new Date(x.created_at).toLocaleString());a.append(p,small);box.append(a)});if(!(r.data||[]).length)box.textContent='No internal comments yet.'}
+async function loadTickets(){var filter=$('ticket-filter').value||null,r=await C.client.rpc('platform_list_support_tickets',{p_status:filter,p_limit:100});if(r.error)throw r.error;var root=$('tickets');root.replaceChildren();(r.data||[]).forEach(function(t){
+ var card=node('article','note'),head=node('div','qv-row'),title=node('strong','', '#'+t.id+' · '+t.subject),meta=node('small','',t.customer_email+' · '+t.priority+' · '+t.status);head.append(title,meta);card.append(head,node('p','',t.description));
+ var assigned=node('small','qv-mu','Assigned user ID: '+(t.assigned_to||'Unassigned'));card.append(assigned);
+ var comments=node('div','');card.append(comments);loadComments(t.id,comments).catch(function(e){comments.textContent=C.msg(e)});
+ if(canWrite){var controls=node('div','qv-row'),status=document.createElement('select'),priority=document.createElement('select'),assignee=document.createElement('input'),save=node('button','qv-btn sm','Update ticket');
+ status.className='qv-in';['open','waiting','resolved','closed'].forEach(function(v){var o=node('option','',v);o.value=v;o.selected=v===t.status;status.append(o)});
+ priority.className='qv-in';['low','normal','high','urgent'].forEach(function(v){var o=node('option','',v);o.value=v;o.selected=v===t.priority;priority.append(o)});
+ assignee.className='qv-in';assignee.placeholder='Assignee UUID (optional)';assignee.value=t.assigned_to||'';assignee.style.maxWidth='250px';
+ save.type='button';save.onclick=async function(){var reason=prompt('Reason for this ticket update (at least 5 characters):');if(!reason||reason.trim().length<5)return;save.disabled=true;try{var v=await C.client.rpc('platform_update_support_ticket',{p_ticket_id:t.id,p_status:status.value,p_priority:priority.value,p_assigned_to:assignee.value.trim()||null,p_reason:reason.trim()});if(v.error)throw v.error;say('Ticket updated and audited.');await loadTickets()}catch(e){say(C.msg(e),true)}finally{save.disabled=false}};
+ controls.append(status,priority,assignee,save);card.append(controls);
+ var form=document.createElement('form');form.className='qv-row';var input=document.createElement('input');input.className='qv-in';input.placeholder='Internal comment';input.maxLength=5000;input.required=true;input.style.flex='1';var add=node('button','qv-btn sm','Add comment');add.type='submit';form.append(input,add);form.onsubmit=async function(e){e.preventDefault();add.disabled=true;try{var z=await C.client.rpc('platform_add_ticket_comment',{p_ticket_id:t.id,p_comment:input.value.trim()});if(z.error)throw z.error;input.value='';await loadComments(t.id,comments);say('Internal ticket comment added.')}catch(e){say(C.msg(e),true)}finally{add.disabled=false}};card.append(form)
+ }
+ root.append(card)
+ });if(!(r.data||[]).length)root.textContent='No tickets in this view.'}
+$('search').onclick=search;$('query').addEventListener('keydown',function(e){if(e.key==='Enter')search()});
+$('add').onsubmit=async function(e){e.preventDefault();if(!selected)return;var b=this.querySelector('[type=submit]');b.disabled=true;try{var tags=$('tags').value.split(',').map(function(x){return x.trim()}).filter(Boolean).slice(0,20);var x=await C.client.rpc('platform_add_support_note',{p_user_id:selected.user_id,p_note:$('note').value.trim(),p_status:$('state').value,p_tags:tags});if(x.error)throw x.error;$('add').reset();say('Internal support note saved and audited.');await loadNotes()}catch(err){say(C.msg(err),true)}finally{b.disabled=false}};
+$('ticket-create').onsubmit=async function(e){e.preventDefault();if(!selected)return;var b=this.querySelector('[type=submit]');b.disabled=true;try{var x=await C.client.rpc('platform_create_support_ticket',{p_user_id:selected.user_id,p_subject:$('ticket-subject').value.trim(),p_description:$('ticket-description').value.trim(),p_priority:$('ticket-priority').value});if(x.error)throw x.error;this.reset();say('Support ticket created and audited.');await loadTickets()}catch(err){say(C.msg(err),true)}finally{b.disabled=false}};
+$('ticket-filter').onchange=function(){loadTickets().catch(function(e){say(C.msg(e),true)})};$('ticket-refresh').onclick=function(){loadTickets().catch(function(e){say(C.msg(e),true)})};
+loadTickets().catch(function(e){$('tickets').textContent=C.msg(e)});
+})();

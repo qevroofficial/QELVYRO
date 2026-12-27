@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>System check · QELVYRO</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/img/favicon-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+<link rel="icon" href="assets/img/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="assets/css/qv.css">
+<link rel="stylesheet" href="assets/css/vip.css"><link rel="stylesheet" href="assets/css/v6.css">
+<link rel="stylesheet" href="assets/css/v6-pages.css">
+</head>
+<body class="v-check qv-page chk-x p-check">
+<a class="qv-skip" href="#main">Skip to content</a>
+<header class="qv-hdr"><div class="qv-wrap"><a class="qv-logo" href="index.html"><img src="assets/img/logo-mark.svg" alt="" id="mark">QELVYRO</a><nav class="qv-nav" aria-label="Account navigation"><a href="workspaces.html">Workspaces</a></nav></div></header>
+<div role="main" id="main" class="qv-console">
+<h1>System check</h1>
+<p class="qv-mu">Runs safe, read-only tests from your browser against your live site and Supabase project. Sign in first to include the workspace tests. Nothing is changed or saved.</p>
+<div class="qv-row" style="margin-bottom:14px"><button class="qv-btn pri" id="run">Run checks</button><button class="qv-btn" id="copy" hidden>Copy report</button></div>
+<div class="qv-card"><div class="qv-scroll"><table class="qv-tbl" aria-label="System check results"><thead><tr><th style="width:96px">Result</th><th>Check</th><th>Details</th></tr></thead><tbody id="out" aria-live="polite" aria-relevant="additions text"><tr><td colspan="3" class="qv-mu">Press "Run checks".</td></tr></tbody></table></div></div>
+<p class="qv-mu" style="font-size:.85rem;margin-top:14px">PASS = good. WARN = works but you should read the note. FAIL = fix before real users. INFO = for your information. For the database-side checks also run <code>supabase/diagnostics.sql</code> in the Supabase SQL Editor.</p>
+</div>
+<script src="assets/vendor/supabase.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/qv-core.js"></script>
+<script>
+(function(){
+var C=QVCore,$=function(i){return document.getElementById(i)},esc=C.esc,rows=[];
+if(document.documentElement.getAttribute('data-theme')==='dark')$('mark').src='assets/img/logo-mark-dark.svg';
+function add(st,name,det){rows.push([st,name,det]);$('out').innerHTML=rows.map(function(r){return '<tr><td><span class="qv-pill '+(r[0]==='PASS'?'ok':r[0]==='FAIL'?'bad':r[0]==='WARN'?'warn':'')+'">'+r[0]+'</span></td><td>'+esc(r[1])+'</td><td class="qv-mu">'+esc(r[2])+'</td></tr>'}).join('')}
+function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('timed out'))},ms)})])}
+async function run(){
+ rows=[];$('out').innerHTML='';$('run').disabled=true;
+ var cfg=C.config,url=cfg.SUPABASE_URL,key=cfg.SUPABASE_ANON_KEY;
+ add(location.protocol==='https:'||location.hostname==='localhost'?'PASS':'FAIL','Site uses HTTPS',location.protocol+'//'+location.host);
+ if(!C.configured){add('FAIL','config.js filled in','SUPABASE_URL or SUPABASE_ANON_KEY is empty or wrong. Edit assets/js/config.js and upload again.');$('run').disabled=false;return}
+ add('PASS','config.js filled in',url);
+ if(/service_role/i.test(key)||(function(){try{return JSON.parse(atob(key.split('.')[1])).role==='service_role'}catch(e){return false}})())add('FAIL','Key is the PUBLIC anon key','This looks like a service_role key. Remove it immediately and rotate it in Supabase.');
+ else if(/^sb_secret_/.test(key))add('FAIL','Key is the PUBLIC anon key','this is a SECRET key. Remove it from config.js immediately and create a new one in Supabase.');
+ else if(/^sb_publishable_/.test(key))add('WARN','Key is the PUBLIC anon key','this is a new-style publishable key. This build is tested with the legacy anon key (starts with eyJ): Supabase > Project Settings > API Keys > Legacy API Keys tab. If sign-in fails, switch to that key.');
+ else add('PASS','Key is the PUBLIC anon key','no service_role key in config.js');
+ var h={apikey:key};
+ try{var r=await withTimeout(fetch(url+'/auth/v1/health',{headers:h}),8000);add(r.ok?'PASS':'FAIL','Supabase reachable (auth service)','HTTP '+r.status);
+  var d=r.headers.get('date');if(d){var sk=Math.abs(Date.now()-new Date(d).getTime())/60000;add(sk<3?'PASS':'WARN','Device clock is correct',sk<3?'within '+Math.ceil(sk)+' min of the server':'your device clock is off by about '+Math.round(sk)+' minutes. Fix it: wrong clocks can make sync pick the wrong version.')}
+ }catch(e){add('FAIL','Supabase reachable','Cannot reach '+url+' ('+e.message+'). Check the URL, your internet, or whether the free project is paused.')}
+ var sb=C.client;
+ try{var p=await sb.from('plans').select('id,price_paisa');add(!p.error&&p.data&&p.data.length>=3?'PASS':'FAIL','Database setup ran (plans table)',p.error?p.error.message:p.data.length+' plans found');}catch(e){add('FAIL','Database setup ran','verify migrations 001–024 are present; do not rerun them')}
+ try{var o=await sb.from('organizations').select('id').limit(1);var s0=await C.getSession();
+  if(!s0)add(!o.error&&(!o.data||!o.data.length)||o.error?'PASS':'FAIL','Anonymous visitors cannot read workspaces',o.error?'blocked: '+o.error.message:'0 rows returned');
+ }catch(e){}
+ try{var pr=await sb.rpc('push_records',{p_org:'00000000-0000-0000-0000-000000000000',p_rows:[]});add(pr.error?'PASS':'WARN','Anonymous visitors cannot write',pr.error?'blocked: '+pr.error.message:'unexpectedly allowed')}catch(e){}
+ var s=await C.getSession();
+ if(!s){add('INFO','Signed in','not signed in: sign in on auth.html, then run the checks again for workspace tests')}
+ else{
+  add('PASS','Signed in',s.user.email);
+  try{var ws=await C.myWorkspaces();add('PASS','Workspaces readable',ws.length+' workspace(s)');
+   var org=localStorage.getItem('qv_org'),m=ws.filter(function(x){return x.organizations.id===org})[0]||ws[0];
+   if(m){var oid=m.organizations.id;add('INFO','Testing workspace',m.organizations.name+' (role: '+m.role+')');
+    var u=await sb.rpc('org_usage',{p_org:oid});add(u.error?'FAIL':'PASS','Plan and usage function',u.error?u.error.message:'plan '+u.data.plan+', '+u.data.records+' records');
+    var rc=await sb.from('records').select('id',{count:'exact',head:true}).eq('org_id',oid);add(rc.error?'FAIL':'PASS','Records readable by your role',rc.error?rc.error.message:rc.count+' records');
+    var nr=await sb.rpc('reserve_numbers',{p_org:oid,p_kind:'inv',p_count:1,p_floor:1});
+    if(m.role==='viewer')add(nr.error?'PASS':'FAIL','Viewer cannot reserve bill numbers',nr.error?'blocked':'allowed (wrong)');else add('INFO','Bill-number function','skipped (it would use up one number). It is covered by the SQL tests.');
+    var fl=await sb.storage.from('org-files').list(oid,{limit:1});add(fl.error?'FAIL':'PASS','Files storage reachable',fl.error?fl.error.message+' (run 004_storage_realtime.sql)':'bucket org-files OK');
+    var ord=await sb.from('plan_orders').select('id').eq('org_id',oid).limit(1);add(ord.error?'WARN':'PASS','Billing table readable',ord.error?ord.error.message:(m.role==='owner'||m.role==='admin'?'OK':'OK (empty for your role)'));
+    await new Promise(function(res){var done=false,ch=sb.channel('chk-'+Date.now()).on('postgres_changes',{event:'*',schema:'public',table:'records',filter:'org_id=eq.'+oid},function(){}).subscribe(function(st){if(done)return;if(st==='SUBSCRIBED'){done=true;add('PASS','Realtime connected','live updates between devices work');sb.removeChannel(ch);res()}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){done=true;add('WARN','Realtime connected','status '+st+'. Sync still works every 45 seconds. Enable realtime for the records table (004_storage_realtime.sql).');res()}});setTimeout(function(){if(!done){done=true;add('WARN','Realtime connected','no answer in 6 seconds; sync falls back to 45-second refresh');res()}},6000)});
+   }
+   var adm=await sb.rpc('am_i_platform_admin');add('INFO','Super Admin',adm.data===true?'you are a platform admin':'you are not a platform admin (or two-factor is required and not completed)');
+  }catch(e){add('FAIL','Workspace tests',C.msg(e))}
+ }
+ for(var f of ['jazzcash-checkout','jazzcash-return','send-invitation']){
+  try{var fr=await withTimeout(fetch(url+'/functions/v1/'+f,{method:'OPTIONS',headers:h}),6000);add(fr.status===404?'INFO':'PASS','Edge function '+f,fr.status===404?'not deployed (optional)':'deployed (HTTP '+fr.status+')')}catch(e){add('INFO','Edge function '+f,'not reachable (optional feature)')}
+ }
+ try{var pg=await fetch(location.href,{cache:'no-store'}),hd=pg.headers;
+  var csp=hd.get('content-security-policy'),xf=hd.get('x-frame-options'),nos=hd.get('x-content-type-options'),hs=hd.get('strict-transport-security');
+  add(csp&&xf&&nos?'PASS':'WARN','Security headers sent by the host',(csp?'CSP ':'no CSP, ')+(xf?'X-Frame ':'no X-Frame, ')+(nos?'nosniff ':'no nosniff ')+(hs?'HSTS':'no HSTS')+(csp&&xf&&nos?'':'. Your host is ignoring _headers / netlify.toml / vercel.json: check the file was uploaded at the site root.'));
+  if(csp&&url&&csp.indexOf('supabase.co')<0&&csp.indexOf(new URL(url).host)<0)add('WARN','CSP allows your Supabase address','your project address is not in connect-src. If you use a custom Supabase domain, add it.');
+ }catch(e){}
+ add('serviceWorker' in navigator?'PASS':'WARN','Offline support (service worker)',navigator.serviceWorker&&navigator.serviceWorker.controller?'active on this page':'supported; becomes active after one more page load');
+ try{var mf=await fetch('manifest.webmanifest');add(mf.ok?'PASS':'WARN','Install manifest',mf.ok?'found':'HTTP '+mf.status)}catch(e){add('WARN','Install manifest','not found')}
+ add(window.indexedDB?'PASS':'FAIL','Browser can store offline data (IndexedDB)',window.indexedDB?'yes':'private mode or blocked; the app will not work offline');
+ var bad=rows.filter(function(r){return r[0]==='FAIL'}).length,w=rows.filter(function(r){return r[0]==='WARN'}).length;
+ add(bad?'FAIL':w?'WARN':'PASS','Summary',bad+' FAIL, '+w+' WARN, '+rows.filter(function(r){return r[0]==='PASS'}).length+' PASS');
+ $('run').disabled=false;$('copy').hidden=false;
+}
+$('run').onclick=run;
+$('copy').onclick=function(){var t='QELVYRO system check '+new Date().toISOString()+'\n'+rows.map(function(r){return r[0]+'  '+r[1]+' - '+r[2]}).join('\n');navigator.clipboard&&navigator.clipboard.writeText(t).then(function(){C.toast('Report copied.')})};
+})();
+</script>
+<script src="assets/js/vip.js"></script><script src="assets/js/v6-public.js"></script>
+<script src="assets/js/v6.js" defer></script>
+</body></html>

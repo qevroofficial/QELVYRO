@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Website CMS · QELVYRO Owner</title><meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="../assets/css/qv.css">
+<link rel="stylesheet" href="../assets/css/vip.css"><link rel="stylesheet" href="../assets/css/v6.css">
+<link rel="stylesheet" href="../assets/css/v6-admin.css">
+</head>
+<body class="qv-page adm-x p-owner-cms">
+<a class="qv-skip" href="#main">Skip to content</a>
+<header class="qv-hdr"><div class="qv-wrap"><a class="qv-logo" href="index.html"><img src="../assets/img/logo-mark.svg" alt="">QELVYRO <span class="qv-pill">Website CMS</span></a><nav class="qv-nav"><a href="owner-control.html">Owner Control</a><button class="qv-btn sm" id="out">Sign out</button></nav></div></header><nav class="side" aria-label="Admin sections"><a href="index.html">Overview</a><a href="owner-control.html">Control centre</a><a href="owner-manual-payments.html">Manual payments</a><a href="owner-plans.html">Plans</a><a href="owner-billing.html">Billing</a><a href="owner-analytics.html">Analytics</a><a href="owner-support.html">Support</a><a href="owner-cms.html" aria-current="page">Website content</a><a href="owner-content.html">Website text</a><a href="owner-brand.html">Brand</a><a href="owner-email.html">Emails</a><a href="owner-features.html">Features</a><a href="owner-roles.html">Roles</a></nav>
+<main id="main" class="cms">
+<h1>Website content studio</h1><p class="cms-help">Create and manage draft pages. Content is stored as structured JSON blocks; arbitrary scripts and HTML are not accepted. Publishing requires confirmation.</p>
+<div id="gate" class="qv-card">Checking owner access…</div>
+<div id="workspace" class="cms-grid" hidden>
+<aside class="qv-card"><div class="qv-row"><h2>Pages</h2><button class="qv-btn sm" id="new">New</button></div><div id="pages" class="cms-list"></div></aside>
+<section class="qv-card cms-editor">
+<div class="qv-row"><h2 id="editor-heading">New page</h2><span id="page-status" class="qv-pill">Draft</span></div>
+<input class="qv-in" id="slug" placeholder="page-slug" aria-label="Page slug">
+<input class="qv-in" id="title" placeholder="Page title" aria-label="Page title">
+<input class="qv-in" id="seo-title" placeholder="SEO title" aria-label="SEO title">
+<textarea class="qv-in" id="description" rows="2" placeholder="Meta description" aria-label="Meta description"></textarea>
+<label class="qv-fld"><span>Indexing</span><select class="qv-in" id="robots" aria-label="Search engine indexing"><option>index,follow</option><option>noindex,nofollow</option></select></label>
+<div class="qv-row"><strong>Visual section editor</strong><button class="qv-btn sm" type="button" id="add-section">Add section</button></div><div id="builder" class="cms-editor"></div><label class="qv-fld"><span>Advanced structured JSON</span><textarea class="qv-in" id="content" spellcheck="false" aria-describedby="json-help"></textarea></label>
+<p id="json-help" class="cms-help">Allowed block shape: {"sections":[{"type":"hero|text|features|faq|cta","heading":"...","body":"...","ctaLabel":"...","ctaUrl":"..."}]}. Use plain text only; renderer must escape all text.</p>
+<label class="qv-fld"><span>Preview width</span><select class="qv-in" id="preview-size" aria-label="Preview size"><option value="100%">Desktop</option><option value="768px">Tablet</option><option value="390px">Mobile</option></select></label><div class="cms-preview" id="preview-shell" aria-live="polite"><strong>Safe content preview</strong><div id="preview"></div></div>
+<p id="message" class="qv-note" role="status" aria-live="polite"></p>
+<div class="qv-row"><button class="qv-btn pri" id="save">Save draft</button><button class="qv-btn" id="publish" disabled>Publish</button><button class="qv-btn" id="unpublish" type="button" disabled>Unpublish</button><button class="qv-btn" id="history" disabled>Revision history</button></div>
+</section></div></main>
+<script src="../assets/vendor/supabase.js"></script><script src="../assets/js/config.js"></script><script src="../assets/js/qv-core.js"></script><script src="owner-cms.js"></script>
+<script src="../assets/js/vip.js"></script><script src="../assets/js/v6.js" defer></script>
+<script src="../assets/js/v6-admin.js" defer></script>
+</body></html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign in · QELVYRO</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/img/favicon-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+<link rel="icon" href="assets/img/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="assets/css/qv.css">
+<link rel="stylesheet" href="assets/css/vip.css"><link rel="stylesheet" href="assets/css/v6.css">
+<link rel="stylesheet" href="assets/css/v6-pages.css">
+<link rel="stylesheet" href="assets/css/v6-account.css">
+</head>
+<body class="v-auth qv-page auth-x">
+<a class="qv-skip" href="#main">Skip to sign in</a>
+<div class="qv-center" role="main" id="main"><aside class="art" aria-label="About QELVYRO"><p class="t">Welcome to <span class="script">your calm counter</span></p><ul><li>Bills and udhaar together</li><li>Stock and expenses in one place</li><li>Seven days of full access</li></ul></aside><div class="qv-card qv-rise">
+<a class="qv-logo" href="index.html" style="margin-bottom:18px"><img src="assets/img/logo-mark.svg" alt="" id="mark">QELVYRO</a>
+<div id="invnote" class="qv-note" hidden>You were invited to a workspace. Sign in or create an account with the <b>email address the invitation was sent to</b>.</div>
+<h1 id="ttl">Sign in</h1>
+<p class="qv-mu" id="sub"></p>
+<div id="social"><button type="button" class="qv-btn qv-google" id="goog">Continue with Google</button><div class="qv-or"><span>or</span></div></div>
+<form id="f" novalidate>
+<label class="qv-fld" id="nmw" hidden><span>Your name</span><input class="qv-in" id="nm" autocomplete="name" maxlength="120"></label>
+<label class="qv-fld" id="emw"><span>Email</span><input class="qv-in" id="em" type="email" autocomplete="email" required></label>
+<label class="qv-fld" id="pww"><span id="pwl">Password</span><input class="qv-in" id="pw" type="password" autocomplete="current-password" required minlength="8"></label>
+<label class="qv-fld" id="cdw" hidden><span>Code from your email</span><input class="qv-in qv-code" id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
+<p class="qv-err" id="err" role="alert"></p>
+<button class="qv-btn pri" id="go" style="width:100%">Sign in</button>
+</form>
+<p style="margin:16px 0 0;font-size:.92rem" id="alt"></p>
+</div></div>
+<script src="assets/vendor/supabase.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/qv-core.js"></script>
+<script>
+(function(){
+var C=QVCore; if(!C.configured){C.setupMissing();return}
+var $=function(i){return document.getElementById(i)}, q=new URLSearchParams(location.search), mode=q.get('mode')||'login', recovery=false, sentTo='', kind='';
+if(document.documentElement.getAttribute('data-theme')==='dark')$('mark').src='assets/img/logo-mark-dark.svg';
+var inv=q.get('invite'); if(inv&&/^[a-f0-9]{64}$/.test(inv)){try{sessionStorage.setItem('qv_invite',inv)}catch(e){} $('invnote').hidden=false; if(!q.get('mode'))mode='signup'}
+var next=C.safeNext(q.get('next'),'workspaces.html');
+function draw(){
+ var m=mode; $('nmw').hidden=m!=='signup'; $('emw').hidden=m==='reset'||m==='code'; $('pww').hidden=m==='forgot'||m==='code'||m==='otp'; $('cdw').hidden=m!=='code';
+ $('social').hidden=!(m==='login'||m==='signup'||m==='otp');
+ $('ttl').textContent={login:'Sign in',signup:'Create your account',otp:'Sign in with a code',code:'Enter your code',forgot:'Reset your password',reset:'Choose a new password'}[m];
+ $('sub').textContent=m==='code'?'If '+sentTo+' can receive one, a code is on its way. Check spam too.':m==='otp'?'No password needed. We email you a one-time code.':'';
+ $('go').textContent={login:'Sign in',signup:'Create account',otp:'Email me a code',code:'Verify code',forgot:'Email me a code',reset:'Save new password'}[m];
+ $('pwl').textContent=m==='login'?'Password':'Password (8+ characters)'; $('pw').autocomplete=m==='login'?'current-password':'new-password';
+ var back='<a href="#" data-m="login">Back to sign in</a>';
+ $('alt').innerHTML={login:'<a href="#" data-m="otp">Email me a sign-in code</a><br>New here? <a href="#" data-m="signup">Create an account</a> &middot; <a href="#" data-m="forgot">Forgot password?</a>',signup:'Already have an account? <a href="#" data-m="login">Sign in</a>',otp:back,code:'<a href="#" id="again">Send a new code</a> &middot; '+back,forgot:back,reset:''}[m];
+ $('err').textContent=''; if(m==='code'){$('cd').value='';$('cd').focus()}
+}
+async function send(k,em){
+ var r=k==='signup'?await C.client.auth.resend({type:'signup',email:em}):k==='recovery'?await C.client.auth.resetPasswordForEmail(em):await C.client.auth.signInWithOtp({email:em,options:{shouldCreateUser:false}});
+ /* do not reveal whether an address has an account */
+ if(r.error&&!/signups not allowed|user not found/i.test(r.error.message))throw r.error;
+}
+function askCode(k,em){kind=k;sentTo=em;mode='code';draw()}
+$('goog').addEventListener('click',async function(){
+ this.disabled=true; var r=await C.client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+'?mode=login&next='+encodeURIComponent(next)}});
+ if(r.error){$('err').textContent=C.msg(r.error);this.disabled=false}
+});
+document.addEventListener('click',async function(e){if(e.target.id!=='again')return;e.preventDefault();try{await send(kind,sentTo);C.toast('New code requested.')}catch(x){$('err').textContent=C.msg(x)}});
+document.addEventListener('click',function(e){var a=e.target.closest('a[data-m]');if(a){e.preventDefault();mode=a.getAttribute('data-m');draw()}});
+C.client.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY'){recovery=true;mode='reset';draw()}});
+(async function(){var s=await C.getSession(); if(s&&!recovery&&mode==='login'&&!/type=recovery/.test(location.hash)){location.replace(next)} draw(); var oe=q.get('error_description')||new URLSearchParams(location.hash.slice(1)).get('error_description'); if(oe)$('err').textContent=oe})();
+$('f').addEventListener('submit',async function(e){
+ e.preventDefault(); var em=$('em').value.trim(), pw=$('pw').value, b=$('go'); $('err').textContent='';
+ function bad(t){$('err').textContent=t}
+ if(mode!=='reset'&&mode!=='code'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){bad('Enter a valid email address.');return}
+ if((mode==='signup'||mode==='reset')&&pw.length<8){bad('Use at least 8 characters for your password.');return}
+ if(mode==='login'&&!pw){bad('Enter your password.');return}
+ b.disabled=true;
+ try{
+  if(mode==='login'){var r=await C.client.auth.signInWithPassword({email:em,password:pw});
+   if(r.error){if(/not confirmed/i.test(r.error.message)){await send('signup',em);askCode('signup',em)}else throw r.error} else location.replace(next)}
+  else if(mode==='signup'){var r=await C.client.auth.signUp({email:em,password:pw,options:{data:{full_name:$('nm').value.trim().slice(0,120)}}}); if(r.error)throw r.error;
+   if(r.data.session)location.replace(next); else askCode('signup',em)}
+  else if(mode==='otp'){await send('email',em);askCode('email',em)}
+  else if(mode==='forgot'){await send('recovery',em);askCode('recovery',em)}
+  else if(mode==='code'){var t=$('cd').value.replace(/\D/g,''); if(t.length<6){bad('Enter the code from your email.');return}
+   if(kind==='recovery')recovery=true;
+   var r=await C.client.auth.verifyOtp({email:sentTo,token:t,type:kind}); if(r.error){recovery=false;throw r.error}
+   if(kind==='recovery'){mode='reset';draw()} else location.replace(next)}
+  else if(mode==='reset'){var r=await C.client.auth.updateUser({password:pw}); if(r.error)throw r.error; C.toast('Password updated.'); setTimeout(function(){location.replace('workspaces.html')},800)}
+ }catch(x){bad(C.msg(x))} finally{b.disabled=false}
+});
+})();
+</script>
+<script src="assets/js/vip.js"></script><script src="assets/js/v6.js" defer></script>
+<script src="assets/js/v6-account.js" defer></script>
+</body></html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>Confirm your email | QELVYRO</title>
+  <style>
+    html,body{margin:0!important;padding:0!important;width:100%!important}
+    *{-ms-text-size-adjust:100%;-webkit-text-size-adjust:100%}
+    table,td{mso-table-lspace:0pt!important;mso-table-rspace:0pt!important;border-collapse:collapse!important}
+    img{-ms-interpolation-mode:bicubic;border:0;outline:none;text-decoration:none}
+    a{text-decoration:none}
+    @keyframes qvFadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes qvCodeGlow{0%,100%{box-shadow:0 0 0 rgba(12,12,14,0)}50%{box-shadow:0 8px 28px rgba(12,12,14,.10)}}
+    @keyframes qvLineIn{from{width:0;opacity:0}to{width:48px;opacity:1}}
+    .qv-card{animation:qvFadeUp .7s ease both}
+    .qv-code{animation:qvCodeGlow 3.2s ease-in-out .8s infinite}
+    .qv-mark-line{animation:qvLineIn .8s ease .25s both}
+    @media screen and (max-width:600px){
+      .qv-shell{width:100%!important;padding:18px 12px!important}
+      .qv-card{width:100%!important}
+      .qv-inner{padding:30px 22px!important}
+      .qv-title{font-size:29px!important;line-height:1.15!important}
+      .qv-code{font-size:27px!important;letter-spacing:6px!important;padding:19px 8px!important}
+      .qv-copy{font-size:14px!important}
+    }
+    @media screen and (max-width:360px){
+      .qv-inner{padding:25px 17px!important}
+      .qv-title{font-size:26px!important}
+      .qv-code{font-size:24px!important;letter-spacing:4px!important}
+    }
+    @media (prefers-reduced-motion:reduce){.qv-card,.qv-code,.qv-mark-line{animation:none!important}}
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#f6f5f1;font-family:Arial,Helvetica,sans-serif;color:#0c0c0e;">
+  <div style="display:none;font-size:1px;color:#f6f5f1;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">Confirm your email address to activate your QELVYRO account.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f6f5f1;">
+    <tr><td align="center" class="qv-shell" style="padding:42px 18px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="qv-card" style="width:600px;max-width:600px;background:#ffffff;border:1px solid #e5e3dc;">
+        <tr><td style="height:6px;background:#0c0c0e;font-size:0;line-height:0;">&nbsp;</td></tr>
+        <tr><td class="qv-inner" style="padding:42px 48px 38px;">
+          <table role="presentation" width="100%"><tr>
+            <td align="left" style="font-size:13px;font-weight:800;letter-spacing:4px;color:#0c0c0e;">QELVYRO</td>
+            <td align="right" style="font-size:10px;font-weight:700;letter-spacing:1.7px;color:#77766f;">ACCOUNT SECURITY</td>
+          </tr></table>
+          <div class="qv-mark-line" style="width:48px;height:2px;background:#0c0c0e;margin:30px 0 27px;"></div>
+          <p style="margin:0 0 12px;font-size:10px;line-height:1.5;font-weight:700;letter-spacing:2.2px;color:#77766f;text-transform:uppercase;">WELCOME TO YOUR WORKSPACE</p>
+          <h1 class="qv-title" style="margin:0 0 16px;font-size:36px;line-height:1.12;letter-spacing:-1.2px;font-weight:700;color:#0c0c0e;">Confirm your<br>email address.</h1>
+          <p class="qv-copy" style="margin:0 0 28px;font-size:15px;line-height:1.75;color:#5b5b62;">One quick step and your QELVYRO workspace is ready. Enter the verification code below to confirm that this email address belongs to you.</p>
+          <p style="margin:0 0 10px;font-size:10px;line-height:1.4;font-weight:700;letter-spacing:1.8px;color:#77766f;text-transform:uppercase;">YOUR VERIFICATION CODE</p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="qv-code" align="center" style="background:#f6f5f1;border:1px solid #e3e1da;border-radius:10px;padding:23px 12px;font-family:Arial,Helvetica,sans-serif;font-size:34px;line-height:1.2;font-weight:700;letter-spacing:8px;color:#0c0c0e;">{{ .Token }}</td></tr></table>
+          <p style="margin:14px 0 0;font-size:12px;line-height:1.6;color:#77766f;">Enter this code in the verification screen. For your security, do not share it with anyone.</p>
+          <table role="presentation" width="100%" style="margin-top:32px;"><tr><td style="border-top:1px solid #e9e7e1;padding-top:22px;">
+            <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#5b5b62;"><strong style="color:#0c0c0e;">Didn't create a QELVYRO account?</strong> You can safely ignore this email. No account will be confirmed from this message alone.</p>
+            <p style="margin:18px 0 0;font-size:10px;line-height:1.6;letter-spacing:.7px;color:#96948c;">QELVYRO &nbsp;·&nbsp; BUILT FOR CLEARER BUSINESS.</p>
+          </td></tr></table>
+        </td></tr>
+      </table>
+      <p style="margin:18px 0 0;font-size:10px;line-height:1.6;color:#96948c;text-align:center;">This is an automated account security message.</p>
+    </td></tr>
+  </table>
+</body>
+</html>

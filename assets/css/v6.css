@@ -1,0 +1,67 @@
+/* v6 design layer: tokens + shared patterns. Visual only. */
+:root{--qv-accent:#0F766E;--qv-r:12px;--ease:cubic-bezier(.2,.8,.2,1)}
+html[data-theme=dark]{--qv-accent:#5EEAD4}
+.qv-page h1{font-size:clamp(2rem,5vw,3.8rem);line-height:1.05;letter-spacing:-.025em;text-wrap:balance}
+.qv-page h2{letter-spacing:-.015em;text-wrap:balance}
+:is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--qv-accent)!important;outline-offset:2px}
+:is(.qv-btn,button){transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
+:is(.qv-btn,button):not(:disabled):active{transform:scale(.97)}
+.qv-page .qv-btn.pri:hover{box-shadow:0 10px 24px -12px var(--qv-accent)}
+.qv-page :is(input,select,textarea):not([type=checkbox],[type=radio]){min-height:44px;max-width:100%}
+.qv-page img{max-width:100%}
+.qv-page:not(.adm-x) main>section{position:relative}
+.qv-page:not(.adm-x) main>section+section{border-top:1px solid var(--qv-ln)}
+.adm-x table{font-variant-numeric:tabular-nums}
+.adm-x tbody tr:hover{background:var(--qv-soft)}
+.adm-x h1{font-size:clamp(1.5rem,3vw,2.2rem)}
+.scene .stack{transform-style:preserve-3d;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .4s var(--ease)}
+.qv-reveal{opacity:0;translate:0 18px}
+.qv-reveal.in{opacity:1;translate:0 0;transition:opacity .6s var(--ease),translate .6s var(--ease)}
+@media(max-width:640px){.qv-page table{display:block;overflow-x:auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.qv-reveal{opacity:1;translate:none}}
+@media print{.qv-reveal{opacity:1;translate:none}}
+/* Phase 3: tokens */
+:root{--qv-s1:.25rem;--qv-s2:.5rem;--qv-s3:1rem;--qv-s4:1.5rem;--qv-s5:2.5rem;--qv-s6:4rem;--qv-fs-sm:.875rem;--qv-fs-md:1rem;--qv-fs-lg:1.375rem;--qv-r-sm:8px;--qv-r-pill:99px;--qv-fast:.18s;--qv-slow:.6s;--qv-icon:20px;--qv-ok:#15803D;--qv-warn:#B45309;--qv-bad:#B91C1C}
+html[data-theme=dark]{--qv-ok:#4ADE80;--qv-warn:#FBBF24;--qv-bad:#F87171}
+@media(prefers-color-scheme:dark){html:not([data-theme=light]){--qv-accent:#5EEAD4;--qv-ok:#4ADE80;--qv-warn:#FBBF24;--qv-bad:#F87171}}
+/* components */
+.qv-c-badge{display:inline-block;padding:var(--qv-s1) var(--qv-s2);border:1px solid currentColor;border-radius:var(--qv-r-pill);font-size:var(--qv-fs-sm)}
+.qv-c-alert{padding:var(--qv-s3);border-left:4px solid var(--qv-accent);border-radius:var(--qv-r-sm)}
+.qv-c-skel{min-height:1em;border-radius:var(--qv-r-sm);background:currentColor;opacity:.12}
+.qv-ico{width:var(--qv-icon);height:var(--qv-icon);fill:none;stroke:var(--qv-accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* signature: the orbit */
+main h1::before{content:"";display:block;width:30px;height:30px;margin-bottom:var(--qv-s2);border-radius:50%;border:4px solid var(--qv-accent);border-right-color:transparent;rotate:-35deg}
+/* motion */
+@view-transition{navigation:auto}
+.qv-progress{position:fixed;inset:0 0 auto;height:3px;background:var(--qv-accent);transform-origin:left;scale:0 1;z-index:9998}
+.p-grid article,.cards>*{transition:translate var(--qv-fast) var(--ease)}
+.p-grid article:hover,.cards>*:hover{translate:0 -4px}
+html.qv-paused *,html.qv-paused *::before,html.qv-paused *::after{animation-play-state:paused!important}
+.qv-story>*{opacity:.45;transition:opacity var(--qv-slow),translate var(--qv-slow)}
+.qv-story>.on{opacity:1;translate:8px 0}
+@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}.qv-story>*{opacity:1;translate:none}}
+:is(.v-pricing,.v-notfound) main h1::before,.v-check main h1::before,.v-auth main h1::before{margin-inline:auto}
+/* Phase 7: states and accessibility */
+.v6-skel{position:relative;padding-bottom:3rem!important}
+.v6-skel::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2rem;border-radius:12px;background:linear-gradient(90deg,rgba(128,128,128,.10),rgba(128,128,128,.25),rgba(128,128,128,.10));background-size:200% 100%;animation:v6sh 1.4s linear infinite}
+@keyframes v6sh{to{background-position:-200% 0}}
+.v6-maint{position:fixed;inset:0;z-index:10000;display:grid;place-content:center;text-align:center;padding:2rem;background:#0b0b0d;color:#fff}
+@media(pointer:coarse){:is(.qv-btn,.btn,button[role=tab],summary,.p-toc a){min-height:44px}.p-toc a{display:inline-flex;align-items:center}}
+@media(forced-colors:active){.qv-progress,main h1::before{display:none}.v6-status,.v6-danger{border:1px solid}}
+
+
+/* Accessible compact navigation shared by public, account and utility pages */
+.qv-hdr .qv-menu-toggle{display:none;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 13px;border:1px solid var(--qv-ln,var(--line,#d9d8d1));border-radius:999px;background:var(--qv-surf,var(--card,#fff));color:var(--qv-ink,var(--fg,#111113));font:600 14px var(--qv-font,Outfit,system-ui,sans-serif);cursor:pointer}
+.qv-hdr .qv-menu-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.qv-nav a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.qv-nav a:hover{background:color-mix(in srgb,var(--qv-ink,var(--fg,#111113)) 7%,transparent)}
+@media(max-width:820px){
+ .qv-hdr .qv-wrap{display:grid;grid-template-columns:1fr auto;gap:8px;min-height:64px;padding-block:8px}
+ .qv-hdr .qv-menu-toggle{display:inline-flex;grid-column:2;grid-row:1}
+ .qv-hdr .qv-nav{display:none;grid-column:1/-1;grid-row:2;width:100%;padding:8px 0 4px;border-top:1px solid var(--qv-ln,var(--line,#d9d8d1));align-items:stretch;flex-direction:column;gap:3px}
+ .qv-hdr .qv-nav[data-open="true"]{display:flex}
+ .qv-hdr .qv-nav a{justify-content:flex-start;width:100%;padding:10px 14px;border-radius:10px}
+ .qv-hdr .qv-nav a.qv-btn{justify-content:center;margin-top:5px}
+ .qv-hdr .qv-nav a[aria-current]{background:color-mix(in srgb,var(--qv-ink,var(--fg,#111113)) 7%,transparent);text-decoration:none}
+}
+@media(min-width:821px){.qv-hdr .qv-nav{display:flex!important}}

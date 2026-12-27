@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Super Admin · QELVYRO</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/img/favicon-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+<link rel="icon" href="../assets/img/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../assets/css/qv.css">
+<link rel="stylesheet" href="../assets/css/vip.css"><link rel="stylesheet" href="../assets/css/v6.css">
+<link rel="stylesheet" href="../assets/css/v6-admin.css">
+</head>
+<body class="qv-page adm-x p-index">
+<a class="qv-skip" href="#main">Skip to content</a>
+<header class="qv-hdr"><div class="qv-wrap"><a class="qv-logo" href="../index.html"><img src="../assets/img/logo-mark.svg" alt="" id="mark">QELVYRO <span class="qv-pill" style="letter-spacing:0">Super Admin</span></a>
+<nav class="qv-nav" aria-label="Platform navigation"><a href="owner-control.html">Owner Control Centre</a><a href="mfa.html">Two-factor</a><a href="../workspaces.html">My workspaces</a><button class="qv-btn sm" id="th">Theme</button><button class="qv-btn sm" id="out">Sign out</button></nav></div></header><nav class="side" aria-label="Admin sections"><a href="index.html" aria-current="page">Overview</a><a href="owner-control.html">Control centre</a><a href="owner-manual-payments.html">Manual payments</a><a href="owner-plans.html">Plans</a><a href="owner-billing.html">Billing</a><a href="owner-analytics.html">Analytics</a><a href="owner-support.html">Support</a><a href="owner-cms.html">Website content</a><a href="owner-content.html">Website text</a><a href="owner-brand.html">Brand</a><a href="owner-email.html">Emails</a><a href="owner-features.html">Features</a><a href="owner-roles.html">Roles</a></nav><h1 class="sr-h1">Platform admin</h1>
+<div role="main" id="main" class="qv-console">
+<div id="gate" class="qv-card">Checking access&hellip;</div>
+<div id="app" hidden>
+<div class="qv-note">The platform console shows workspace names, plans and counts. It cannot read any workspace's business records, by design.</div>
+<div class="qv-tabs" role="tablist" id="tabs" aria-label="Platform console sections"></div>
+<div id="pane" role="tabpanel" tabindex="0" aria-live="polite"></div>
+</div></div>
+<div id="modal"></div>
+<script src="../assets/vendor/supabase.js"></script>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/qv-core.js"></script>
+<script>
+(async function(){
+var C=QVCore, $=function(i){return document.getElementById(i)}, esc=C.esc; if(!C.configured){C.setupMissing();return}
+var s=await C.requireSession('../'); if(!s)return;
+if(document.documentElement.getAttribute('data-theme')==='dark')$('mark').src='../assets/img/logo-mark-dark.svg';
+$('out').onclick=function(){C.signOut('../index.html')}; $('th').onclick=function(){C.toggleTheme();$('mark').src='../assets/img/'+(document.documentElement.getAttribute('data-theme')==='dark'?'logo-mark-dark.svg':'logo-mark.svg')};
+var a=await C.client.rpc('am_i_platform_admin');
+if(a.data!==true){$('gate').innerHTML='<h1>Not available</h1><p class="qv-mu">This area is only for platform administrators. If you are one and your platform requires two-factor sign-in, complete it first.</p><div class="qv-row"><a class="qv-btn pri" href="mfa.html">Two-factor sign-in</a><a class="qv-btn" href="../workspaces.html">Back to my workspaces</a></div>';return}
+$('gate').hidden=true; $('app').hidden=false;
+var tab='overview', search='', PLANS=['free','pro','business'];
+var T=[['overview','Overview'],['orgs','Workspaces'],['users','Users'],['orders','Payments'],['audit','Audit log']];
+function tabs(){$('tabs').setAttribute('aria-orientation','horizontal');$('tabs').innerHTML=T.map(function(x){return '<button type="button" role="tab" id="admin-tab-'+x[0]+'" aria-controls="pane" tabindex="'+(tab===x[0]?'0':'-1')+'" data-t="'+x[0]+'" aria-selected="'+(tab===x[0])+'">'+x[1]+'</button>'}).join('')}
+$('tabs').onclick=function(e){var b=e.target.closest('button[data-t]');if(b){tab=b.getAttribute('data-t');search='';tabs();draw().then(function(){var a=$('tabs').querySelector('[data-t="'+tab+'"]');if(a)a.focus()})}};
+$('tabs').onkeydown=function(e){var keys=['ArrowRight','ArrowLeft','Home','End'];if(keys.indexOf(e.key)<0)return;var bs=[].slice.call($('tabs').querySelectorAll('button[data-t]'));if(!bs.length)return;var at=bs.indexOf(document.activeElement),to=e.key==='Home'?0:e.key==='End'?bs.length-1:(at+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;e.preventDefault();tab=bs[to].getAttribute('data-t');search='';tabs();draw().then(function(){var a=$('tabs').querySelector('[data-t="'+tab+'"]');if(a)a.focus()})};
+function reason(title,body,label,fn){var m=$('modal');m.innerHTML='<div class="qv-modal-bg"><div class="qv-card qv-modal" role="dialog" aria-modal="true"><h3>'+esc(title)+'</h3><p class="qv-mu">'+body+'</p><input class="qv-in" id="rs" maxlength="300" placeholder="Reason (kept in the audit log)" aria-label="Reason"><p class="qv-err" id="rserr" role="alert"></p><div class="qv-row"><button class="qv-btn" id="rsn">Cancel</button><button class="qv-btn dng" id="rsy">'+esc(label)+'</button></div></div></div>';
+ $('rsn').onclick=function(){m.innerHTML=''}; $('rsy').onclick=async function(){this.disabled=true;try{await fn($('rs').value);m.innerHTML='';draw()}catch(e){$('rserr').textContent=C.msg(e);this.disabled=false}}}
+async function draw(){
+ var p=$('pane');p.setAttribute('aria-labelledby','admin-tab-'+tab); p.innerHTML='<div class="qv-card qv-mu">Loading&hellip;</div>';
+ try{
+  if(tab==='overview'){var r=await C.client.rpc('admin_overview');if(r.error)throw r.error;var o=r.data;
+   function st(n,l){return '<div class="qv-stat"><b>'+Number(n||0).toLocaleString()+'</b><span>'+l+'</span></div>'}
+   p.innerHTML='<div class="qv-grid qv-g3">'+st(o.users,'Users')+st(o.organizations,'Workspaces')+st(o.records,'Records stored')+st(o.signups_30d,'Sign-ups, last 30 days')+st(o.suspended_orgs,'Suspended workspaces')+st(o.suspended_users,'Suspended users')+'</div><div class="qv-card" style="margin-top:16px"><h3>Workspaces by plan</h3>'+Object.keys(o.by_plan||{}).map(function(k){return '<span class="qv-pill" style="margin-right:8px">'+esc(k)+': '+o.by_plan[k]+'</span>'}).join('')+'</div>'}
+  else if(tab==='orgs'||tab==='users'){
+   var fn=tab==='orgs'?'admin_list_orgs':'admin_list_users', r=await C.client.rpc(fn,{p_search:search,p_limit:100,p_offset:0}); if(r.error)throw r.error;
+   var bar='<form id="sf" class="qv-row" style="margin-bottom:12px"><input class="qv-in" id="sq" value="'+esc(search)+'" placeholder="Search name or email" style="flex:1;min-width:200px" aria-label="Search"><button class="qv-btn">Search</button></form>';
+   var rows=tab==='orgs'?r.data.map(function(o){return '<tr><td><b>'+esc(o.name)+'</b><div class="qv-mu" style="font-size:.82rem">'+esc(o.owner_email)+'</div></td><td><span class="qv-pill">'+esc(o.plan_id)+'</span></td><td>'+o.members+'</td><td>'+Number(o.records).toLocaleString()+'</td><td><span class="qv-pill '+(o.status==='active'?'ok':'bad')+'">'+o.status+'</span></td><td style="text-align:right"><button class="qv-btn sm '+(o.status==='active'?'dng':'')+'" data-os="'+o.id+'" data-to="'+(o.status==='active'?'suspended':'active')+'" data-nm="'+esc(o.name)+'">'+(o.status==='active'?'Suspend':'Reactivate')+'</button></td></tr>'}).join('')
+    :r.data.map(function(u){return '<tr><td><b>'+esc(u.full_name||u.email)+'</b><div class="qv-mu" style="font-size:.82rem">'+esc(u.email)+'</div></td><td>'+u.orgs+'</td><td><span class="qv-pill '+(u.status==='active'?'ok':'bad')+'">'+u.status+'</span></td><td style="text-align:right">'+(u.id===s.user.id?'':'<button class="qv-btn sm '+(u.status==='active'?'dng':'')+'" data-us="'+u.id+'" data-to="'+(u.status==='active'?'suspended':'active')+'" data-nm="'+esc(u.email)+'">'+(u.status==='active'?'Suspend':'Reactivate')+'</button>')+'</td></tr>'}).join('');
+   var head=tab==='orgs'?'<th>Workspace</th><th>Plan</th><th>Members</th><th>Records</th><th>Status</th><th></th>':'<th>User</th><th>Workspaces</th><th>Status</th><th></th>';
+   p.innerHTML=bar+'<div class="qv-card"><div class="qv-scroll"><table class="qv-tbl"><thead><tr>'+head+'</tr></thead><tbody>'+(rows||'<tr><td class="qv-mu" colspan="6">Nothing found.</td></tr>')+'</tbody></table></div></div>'}
+  else if(tab==='orders'){var r=await C.client.rpc('admin_list_orders',{p_limit:200});if(r.error)throw r.error;
+   p.innerHTML='<div class="qv-card"><div class="qv-scroll"><table class="qv-tbl"><thead><tr><th>When</th><th>Workspace</th><th>Plan</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead><tbody>'+(r.data.length?r.data.map(function(o){return '<tr><td style="white-space:nowrap">'+esc(new Date(o.created_at).toLocaleString())+'</td><td>'+esc(o.org_name)+'</td><td>'+esc(o.plan_id)+'</td><td>Rs '+(o.amount_paisa/100).toLocaleString()+'</td><td><span class="qv-pill '+(o.status==='paid'?'ok':o.status==='failed'?'bad':'warn')+'">'+o.status+'</span></td><td><code>'+esc(o.txn_ref)+'</code></td></tr>'}).join(''):'<tr><td colspan="6" class="qv-mu">No payments yet.</td></tr>')+'</tbody></table></div></div>'}
+  else{var r=await C.client.rpc('admin_audit',{p_limit:200});if(r.error)throw r.error;
+   p.innerHTML='<div class="qv-card"><div class="qv-scroll"><table class="qv-tbl"><thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Detail</th></tr></thead><tbody>'+(r.data.length?r.data.map(function(a){return '<tr><td style="white-space:nowrap">'+esc(new Date(a.created_at).toLocaleString())+'</td><td>'+esc(a.actor_email||'')+'</td><td>'+esc(a.action)+'</td><td class="qv-mu" style="font-size:.85rem">'+esc(JSON.stringify(a.detail||{}))+'</td></tr>'}).join(''):'<tr><td colspan="4" class="qv-mu">No admin actions yet.</td></tr>')+'</tbody></table></div></div>'}
+ }catch(e){p.innerHTML='<div class="qv-card qv-err">'+esc(C.msg(e))+'</div>'}
+}
+$('pane').addEventListener('submit',function(e){e.preventDefault();if(e.target.id==='sf'){search=$('sq').value.trim();draw()}});
+$('pane').addEventListener('change',async function(e){var sel=e.target.closest('select[data-plan]');if(!sel)return;var r=await C.client.rpc('admin_set_org_plan',{p_org:sel.getAttribute('data-plan'),p_plan:sel.value});if(r.error){C.toast(C.msg(r.error),true);draw()}else C.toast('Plan updated.')});
+$('pane').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+ if(b.dataset.os){var to=b.dataset.to;reason((to==='suspended'?'Suspend ':'Reactivate ')+b.dataset.nm+'?',to==='suspended'?'Members will lose access to this workspace immediately.':'Members regain access.',to==='suspended'?'Suspend':'Reactivate',async function(rs){var r=await C.client.rpc('admin_set_org_status',{p_org:b.dataset.os,p_status:to,p_reason:rs});if(r.error)throw r.error})}
+ else if(b.dataset.us){var to2=b.dataset.to;reason((to2==='suspended'?'Suspend ':'Reactivate ')+b.dataset.nm+'?',to2==='suspended'?'This person cannot use any workspace until reactivated.':'Access is restored.',to2==='suspended'?'Suspend':'Reactivate',async function(rs){var r=await C.client.rpc('admin_set_user_status',{p_user:b.dataset.us,p_status:to2,p_reason:rs});if(r.error)throw r.error})}});
+tabs(); draw();
+})();
+</script>
+<script src="../assets/js/vip.js"></script><script src="../assets/js/v6.js" defer></script>
+<script src="../assets/js/v6-admin.js" defer></script>
+</body></html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plan &amp; billing · QELVYRO</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/img/favicon-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+<link rel="icon" href="assets/img/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="assets/css/qv.css">
+<link rel="stylesheet" href="assets/css/vip.css"><link rel="stylesheet" href="assets/css/v6.css">
+<link rel="stylesheet" href="assets/css/v6-pages.css">
+<link rel="stylesheet" href="assets/css/v6-account.css">
+</head>
+<body class="v-bill qv-page bill-x">
+<a class="qv-skip" href="#main">Skip to content</a>
+<header class="qv-hdr"><div class="qv-wrap"><a class="qv-logo" href="index.html"><img src="assets/img/logo-mark.svg" alt="" id="mark">QELVYRO</a>
+<nav class="qv-nav" aria-label="Workspace navigation"><a href="workspaces.html">Workspaces</a><a id="back" class="qv-btn sm" href="#">Team &amp; settings</a></nav></div></header>
+<div role="main" id="main" class="qv-console">
+<h1>Plan &amp; billing <span class="script">all in one view</span></h1><p class="qv-mu" id="sub"></p>
+<div id="result"></div>
+<div id="manual-payment" hidden style="margin:18px 0"></div>
+<div id="cur" class="qv-grid qv-g3" style="margin-bottom:18px"></div>
+<div id="plans" class="qv-grid qv-g3"></div>
+<div class="qv-card" style="margin-top:18px"><h3>Payment history</h3><div class="qv-scroll"><table class="qv-tbl"><thead><tr><th>Date</th><th>Plan</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead><tbody id="hist"><tr><td colspan="5" class="qv-mu">Loading&hellip;</td></tr></tbody></table></div></div>
+<p class="qv-mu" style="font-size:.85rem;margin-top:14px">Manual payments are reviewed by the QELVYRO owner. Your plan activates only after the received funds are verified in the receiving account. Never rely on a screenshot alone. A paid plan lasts for the number of days shown; your data is never deleted.</p>
+</div>
+<script src="assets/vendor/supabase.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/qv-core.js"></script>
+<script>
+(async function(){
+var C=QVCore,$=function(i){return document.getElementById(i)},esc=C.esc; if(!C.configured){C.setupMissing();return}
+var s=await C.requireSession(''); if(!s)return;
+if(document.documentElement.getAttribute('data-theme')==='dark')$('mark').src='assets/img/logo-mark-dark.svg';
+var q=new URLSearchParams(location.search), org=q.get('org')||localStorage.getItem('qv_org'), me=null;
+try{var all=await C.myWorkspaces(); me=all.filter(function(m){return m.organizations.id===org})[0]; if(!me&&all.length===1)me=all[0]; if(!me){location.replace(all.length?'workspaces.html?access=denied':'workspaces.html');return}}catch(e){$('plans').innerHTML='<div class="qv-card qv-err">'+esc(C.msg(e))+'</div>';return}
+org=me.organizations.id; var isOwner=me.role==='owner'; $('back').href='team.html?org='+encodeURIComponent(org); $('sub').textContent=me.organizations.name+(isOwner?'':' · only the workspace owner can buy a plan');
+function rs(p){return 'Rs '+(p/100).toLocaleString(undefined,{maximumFractionDigits:2})}
+async function load(){
+ var u=await C.client.rpc('org_usage',{p_org:org}), usage=u.data||{};
+ $('cur').innerHTML='<div class="qv-stat"><b>'+esc(usage.plan||'')+'</b><span>Current plan'+(usage.plan_until?' · until '+esc(new Date(usage.plan_until).toLocaleDateString()):'')+'</span></div><div class="qv-stat"><b>'+(usage.members||0)+(usage.max_members==null?'':' / '+usage.max_members)+'</b><span>Members</span></div><div class="qv-stat"><b>'+Number(usage.records||0).toLocaleString()+(usage.max_records==null?'':' / '+Number(usage.max_records).toLocaleString())+'</b><span>Records</span></div>';
+ var p=await C.client.from('plans').select('id,name,max_members,max_records,price_paisa,billing_days,is_archived').eq('is_archived',false).neq('id','free').order('sort_order');
+ $('plans').innerHTML=(p.data||[]).map(function(x){var buy=x.price_paisa!=null;
+  return '<div class="qv-card qv-plan"><h3>'+esc(x.name)+(usage.plan_id===x.id?' <span class="qv-pill ok">Current</span>':'')+'</h3><div class="qv-price">'+(buy?rs(x.price_paisa)+' <span class="qv-mu" style="font-size:.9rem;font-weight:500">/ '+x.billing_days+' days</span>':(x.id==='free'?'Free':'Contact us'))+'</div><ul><li>'+(x.max_members==null?'Unlimited members':'Up to '+x.max_members+' members')+'</li><li>'+(x.max_records==null?'Unlimited records':'Up to '+Number(x.max_records).toLocaleString()+' records')+'</li></ul>'+
+  (buy&&isOwner?'<button class="qv-btn pri" data-buy="'+esc(x.id)+'">'+(usage.plan_id===x.id?'Renew':'Buy')+' plan</button>':'')+'</div>'}).join('');
+ var o=await C.client.from('plan_orders').select('created_at,plan_id,amount_paisa,status,txn_ref').eq('org_id',org).order('created_at',{ascending:false}).limit(20);
+ $('hist').innerHTML=(o.data&&o.data.length)?o.data.map(function(r){return '<tr><td>'+esc(new Date(r.created_at).toLocaleString())+'</td><td>'+esc(r.plan_id)+'</td><td>'+rs(r.amount_paisa)+'</td><td><span class="qv-pill '+(r.status==='paid'?'ok':r.status==='failed'?'bad':'warn')+'">'+r.status+'</span></td><td><code>'+esc(r.txn_ref)+'</code></td></tr>'}).join(''):'<tr><td colspan="5" class="qv-mu">No payments yet.</td></tr>';
+ /* the message comes from our database, never from the address bar */
+ var ref=q.get('ref'); if(ref&&o.data){var m=o.data.filter(function(r){return r.txn_ref===ref})[0]; if(m)$('result').innerHTML='<div class="qv-note" style="border-color:var(--qv-'+(m.status==='paid'?'ok':m.status==='failed'?'bad':'warn')+')">'+(m.status==='paid'?'<b>Payment received.</b> Your plan is active.':m.status==='failed'?'<b>Payment was not completed.</b> You have not been charged for this plan change.':'<b>Payment is still being confirmed.</b> Refresh in a minute.')+'</div>'}
+ else if(q.get('result')==='invalid'||q.get('result')==='error')$('result').innerHTML='<div class="qv-note"><b>We could not confirm that payment automatically.</b> If money left your account, contact support with your JazzCash receipt.</div>';
+}
+var activeOrder=null, paymentInfo=null;
+$('plans').addEventListener('click',async function(e){var b=e.target.closest('button[data-buy]');if(!b)return;b.disabled=true;
+ try{
+  var r=await C.client.rpc('create_plan_order',{p_org:org,p_plan:b.dataset.buy});if(r.error)throw r.error;activeOrder=(r.data&&r.data[0])||r.data;
+  var ins=await C.client.rpc('manual_payment_instructions');if(ins.error)throw ins.error;paymentInfo=ins.data||{};
+  if(!paymentInfo.enabled)throw new Error('Manual payments are temporarily unavailable. Please contact support.');
+  renderManualPayment();$('manual-payment').scrollIntoView({behavior:'smooth',block:'center'});
+ }catch(x){C.toast(C.msg(x),true);b.disabled=false}});
+async function refreshPaymentInfo(){var ins=await C.client.rpc('manual_payment_instructions');if(ins.error)throw ins.error;paymentInfo=ins.data||{};if(window.__qvUpdateManualReceiver)await window.__qvUpdateManualReceiver();}
+function renderManualPayment(){
+ var box=$('manual-payment'); if(!box)return;
+ var methods=[['easypaisa','EasyPaisa','easypaisa'],['jazzcash','JazzCash','jazzcash'],['sadapay','SadaPay','sadapay']];
+ box.hidden=false;box.innerHTML='<div class="qv-card"><h2>Manual payment · '+esc(activeOrder.plan_name||'Selected plan')+'</h2><p>Amount: <b>'+rs(activeOrder.amount_paisa)+'</b> · Order reference: <code>'+esc(activeOrder.txn_ref)+'</code></p><p class="qv-mu">Send the exact amount to the selected account below. After transferring, enter the transaction reference. Your plan stays pending until the owner checks the actual received funds.</p><form id="manual-form"><label class="qv-fld"><span>Payment method</span><select class="qv-in" id="manual-method">'+methods.map(function(m){return '<option value="'+m[0]+'">'+m[1]+'</option>'}).join('')+'</select></label><div id="manual-receiver" class="qv-note"></div><label class="qv-fld"><span>Sender account holder name</span><input class="qv-in" id="manual-sender" maxlength="120" required></label><label class="qv-fld"><span>Transaction ID / reference</span><input class="qv-in" id="manual-ref" maxlength="120" required></label><label class="qv-fld"><span>Optional note</span><input class="qv-in" id="manual-note" maxlength="500"></label><label class="qv-fld"><span>Payment receipt (JPG, PNG, WebP or PDF, max 5 MB)</span><input class="qv-in" id="manual-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label><p id="manual-error" class="qv-err" role="alert"></p><button class="qv-btn pri" type="submit">Submit for verification</button></form></div>';
+ async function updateReceiver(){
+  var m=$('manual-method').value,account=paymentInfo[m]||'',receiver=$('manual-receiver');receiver.replaceChildren();
+  var heading=document.createElement('b');heading.textContent='Send payment to';receiver.append(heading);
+  var name=document.createElement('p');name.textContent=paymentInfo.receiver_name||'Account holder details not configured';receiver.append(name);
+  if(account){var code=document.createElement('code');code.textContent=account;receiver.append(code)}else{var warning=document.createElement('p');warning.className='qv-err';warning.textContent='This receiving method is not configured. Choose another method or contact support.';receiver.append(warning)}
+  var details=await C.client.from('manual_method_details').select('account_title,instructions,qr_data').eq('method',m).maybeSingle();
+  if(m!==$('manual-method').value||details.error||!details.data)return;
+  var d=details.data;
+  [d.account_title&&('Account title: '+d.account_title),d.instructions].forEach(function(t){if(t){var p=document.createElement('p');p.textContent=t;receiver.append(p)}});
+  if(d.qr_data&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(d.qr_data)){var img=document.createElement('img');img.src=d.qr_data;img.alt='Payment QR code';img.width=180;receiver.append(img)}
+ }
+ window.__qvUpdateManualReceiver=updateReceiver;
+ $('manual-method').onchange=updateReceiver;updateReceiver();
+ $('manual-form').onsubmit=async function(ev){ev.preventDefault();var btn=this.querySelector('button[type=submit]');btn.disabled=true;$('manual-error').textContent='';try{var method=$('manual-method').value;if(!paymentInfo[method])throw new Error('This payment method is not configured.');var file=$('manual-file').files[0],ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'}[file&&file.type];if(!ext||file.size>5242880)throw new Error('Choose a JPG, PNG, WebP or PDF receipt up to 5 MB.');var path=org+'/'+activeOrder.order_id+'/'+Date.now()+'.'+ext;var up=await C.client.storage.from('payment-receipts').upload(path,file,{contentType:file.type});if(up.error)throw up.error;var sub=await C.client.rpc('submit_manual_payment',{p_order_id:activeOrder.order_id,p_method:method,p_sender_name:$('manual-sender').value.trim(),p_transaction_ref:$('manual-ref').value.trim(),p_note:$('manual-note').value.trim()});if(sub.error)throw sub.error;var att=await C.client.rpc('attach_payment_receipt',{p_submission:sub.data,p_path:path});if(!att.error){try{await C.client.functions.invoke('verify-receipt',{body:{id:sub.data}})}catch(_){}}if(att.error){box.innerHTML='<div class="qv-note">Payment submitted, but the receipt could not be attached. Please send it to support with order '+esc(activeOrder.txn_ref)+'.</div>';return;}box.innerHTML='<div class="qv-note"><b>Payment submitted for verification.</b><br>Order '+esc(activeOrder.txn_ref)+' is pending. Your plan will activate only after the owner verifies the funds.</div>';await load();}catch(err){$('manual-error').textContent=C.msg(err);btn.disabled=false;}};
+}
+
+load().catch(function(e){$('plans').innerHTML='<div class="qv-card qv-err">'+esc(C.msg(e))+'</div>'});
+if(window.QVLive)window.QVLive.watchPublic(function(ev){
+ if(ev.event_type==='plans.updated')load().catch(function(){});
+ if(ev.event_type==='payment.instructions_updated')refreshPaymentInfo().catch(function(){});
+});
+})();
+</script>
+<script src="assets/js/billing-trial.js"></script>
+<script src="assets/js/vip.js"></script><script src="assets/js/v6-public.js"></script>
+<script src="assets/js/v6.js" defer></script>
+<script src="assets/js/v6-account.js" defer></script>
+</body></html>

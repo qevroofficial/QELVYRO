@@ -1,0 +1,11 @@
+{
+  "name": "qelvyro",
+  "private": true,
+  "engines": { "node": ">=22.6" },
+  "scripts": { "check": "node tools/check.mjs", "test": "node tools/test.mjs",
+    "test:unit": "node tools/test.mjs --unit-only", "sitemap": "python3 tools/sitemap.py",
+    "test:db": "bash tests/db/run.sh", "test:admin": "python3 tests/db_e2e/admin_flows.py", "test:live": "python3 tests/db_e2e/live_flows.py",
+    "test:rpc": "python3 tests/db_e2e/rpc_sweep.py", "test:content": "python3 tests/db_e2e/content_flows.py",
+    "test:responsive": "python3 tests/db_e2e/responsive.py",
+    "build:setup": "python3 tools/build_setup.py" }
+}

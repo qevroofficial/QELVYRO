@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Two-factor sign-in · QELVYRO</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/img/favicon-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+<link rel="icon" href="../assets/img/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../assets/css/qv.css">
+<link rel="stylesheet" href="../assets/css/vip.css"><link rel="stylesheet" href="../assets/css/v6.css">
+<link rel="stylesheet" href="../assets/css/v6-admin.css">
+</head>
+<body class="qv-page p-mfa">
+<a class="qv-skip" href="#main">Skip to content</a>
+<div class="qv-center" role="main" id="main"><div class="qv-card" id="box">Loading&hellip;</div></div>
+<script src="../assets/vendor/supabase.js"></script>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/qv-core.js"></script>
+<script>
+(async function(){
+var C=QVCore, box=document.getElementById('box'), esc=C.esc; if(!C.configured){C.setupMissing();return}
+var s=await C.requireSession('../'); if(!s)return; var m=C.client.auth.mfa;
+async function draw(){
+ var f=await m.listFactors(), a=await m.getAuthenticatorAssuranceLevel();
+ var ver=(f.data&&f.data.totp||[]).filter(function(x){return x.status==='verified'});
+ var h='<h1>Two-factor sign-in</h1><p class="qv-mu">Adds a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy, 1Password) to your sign-in.</p>';
+ if(ver.length&&a.data&&a.data.currentLevel==='aal2'){
+  box.innerHTML=h+'<p class="qv-ok"><b>Protected.</b> This session is verified with your authenticator.</p><div class="qv-row"><a class="qv-btn pri" href="index.html">Open Super Admin</a><button class="qv-btn dng" id="rm">Remove two-factor</button></div><p class="qv-err" id="e" role="alert"></p>';
+  document.getElementById('rm').onclick=async function(){if(!confirm('Remove two-factor from your account? If your platform requires it, you will lose Super Admin access.'))return;var r=await m.unenroll({factorId:ver[0].id});if(r.error)document.getElementById('e').textContent=C.msg(r.error);else draw()};
+ }else if(ver.length){
+  box.innerHTML=h+'<form id="f"><label class="qv-fld"><span>6-digit code</span><input class="qv-in" id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label><p class="qv-err" id="e" role="alert"></p><button class="qv-btn pri" style="width:100%">Verify</button></form>';
+  document.getElementById('f').onsubmit=async function(e){e.preventDefault();var r=await m.challengeAndVerify({factorId:ver[0].id,code:document.getElementById('c').value.trim()});if(r.error)document.getElementById('e').textContent=C.msg(r.error);else draw()};
+ }else{
+  box.innerHTML=h+'<p><button class="qv-btn pri" id="st">Set up two-factor</button></p><p class="qv-err" id="e" role="alert"></p>';
+  document.getElementById('st').onclick=async function(){
+   var r=await m.enroll({factorType:'totp',friendlyName:'QELVYRO '+new Date().toISOString().slice(0,10)});
+   if(r.error){document.getElementById('e').textContent=C.msg(r.error);return}
+   var fid=r.data.id;
+   box.innerHTML=h+'<ol style="padding-left:20px"><li>Scan this code with your authenticator app.<div style="background:#fff;padding:10px;display:inline-block;border-radius:10px;margin:8px 0"><img alt="QR code" width="180" height="180" src="'+esc(r.data.totp.qr_code)+'"></div><div class="qv-mu" style="font-size:.85rem">Cannot scan? Enter this key: <code>'+esc(r.data.totp.secret)+'</code></div></li><li style="margin-top:10px">Type the 6-digit code it shows.</li></ol><form id="f"><input class="qv-in" id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-digit code"><p class="qv-err" id="e" role="alert"></p><button class="qv-btn pri" style="width:100%">Turn on</button></form>';
+   document.getElementById('f').onsubmit=async function(e){e.preventDefault();var v=await m.challengeAndVerify({factorId:fid,code:document.getElementById('c').value.trim()});if(v.error)document.getElementById('e').textContent=C.msg(v.error);else draw()};
+  };
+ }
+}
+draw().catch(function(e){box.innerHTML='<p class="qv-err">'+esc(C.msg(e))+'</p>'});
+})();
+</script>
+<script src="../assets/js/vip.js"></script><script src="../assets/js/v6.js" defer></script>
+<script src="../assets/js/v6-admin.js" defer></script>
+</body></html>

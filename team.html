@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Team &amp; settings · QELVYRO</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/img/favicon-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+<link rel="icon" href="assets/img/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="assets/css/qv.css">
+<link rel="stylesheet" href="assets/css/vip.css"><link rel="stylesheet" href="assets/css/v6.css">
+<link rel="stylesheet" href="assets/css/v6-pages.css">
+<link rel="stylesheet" href="assets/css/v6-account.css">
+</head>
+<body class="v-team qv-page team-x">
+<a class="qv-skip" href="#main">Skip to content</a>
+<header class="qv-hdr"><div class="qv-wrap"><a class="qv-logo" href="index.html"><img src="assets/img/logo-mark.svg" alt="" id="mark">QELVYRO</a>
+<nav class="qv-nav" aria-label="Workspace navigation"><a href="workspaces.html">Workspaces</a><a id="billl" href="#" hidden>Plan &amp; billing</a><a id="openapp" class="qv-btn pri sm" href="#">Open workspace</a></nav></div></header>
+<div role="main" id="main" class="qv-console">
+<h1 id="h">Team &amp; settings</h1><p class="qv-mu" id="sub"></p>
+<div class="qv-grid qv-g3" id="usage" style="margin-bottom:18px"></div>
+<div class="qv-tabs" role="tablist" id="tabs"></div>
+<div id="pane" role="tabpanel" tabindex="0" aria-live="polite"></div>
+</div>
+<div id="modal"></div>
+<script src="assets/vendor/supabase.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/qv-core.js"></script>
+<script>
+(async function(){
+var C=QVCore, $=function(i){return document.getElementById(i)}, esc=C.esc; if(!C.configured){C.setupMissing();return}
+var s=await C.requireSession(''); if(!s)return;
+if(document.documentElement.getAttribute('data-theme')==='dark')$('mark').src='assets/img/logo-mark-dark.svg';
+var q=new URLSearchParams(location.search), org=q.get('org')||localStorage.getItem('qv_org'), me=null, ws=null, role='', tab='members';
+try{var all=await C.myWorkspaces(); me=all.filter(function(m){return m.organizations.id===org})[0]; if(!me){location.replace(all.length?'workspaces.html?access=denied':'workspaces.html');return}}catch(e){$('pane').innerHTML='<div class="qv-card qv-err">'+esc(C.msg(e))+'</div>';return}
+ws=me.organizations; role=me.role; $('h').textContent=ws.name; $('sub').textContent='You are '+C.ROLE_LABEL[role]+' in this workspace.'; $('openapp').href='app/index.html?org='+encodeURIComponent(org); if(role==='owner'){$('billl').hidden=false;$('billl').href='billing.html?org='+encodeURIComponent(org)}
+var isAdm=role==='owner'||role==='admin', isOwner=role==='owner', canList=isAdm||role==='manager'; if(!canList)tab='workspace';
+function modal(html){var m=$('modal');m.innerHTML='<div class="qv-modal-bg"><div class="qv-card qv-modal" role="dialog" aria-modal="true">'+html+'</div></div>';return m}
+function closeModal(){$('modal').innerHTML=''}
+function confirmBox(title,body,okLabel,fn,needText){
+ modal('<h3>'+esc(title)+'</h3><p class="qv-mu">'+body+'</p>'+(needText?'<input class="qv-in" id="cft" placeholder="'+esc(needText)+'" aria-label="Confirm" autocomplete="off">':'')+'<p class="qv-err" id="cferr" role="alert"></p><div class="qv-row"><button class="qv-btn" id="cfn">Cancel</button><button class="qv-btn dng" id="cfy">'+esc(okLabel)+'</button></div>');
+ $('cfn').onclick=closeModal; $('cfy').onclick=async function(){this.disabled=true;try{await fn(needText?$('cft').value:'');closeModal()}catch(e){$('cferr').textContent=C.msg(e);this.disabled=false}}}
+async function usage(){try{var r=await C.client.rpc('org_usage',{p_org:org}); if(r.error)throw r.error; var u=r.data;
+ function st(a,b,t){return '<div class="qv-stat"><b>'+a+(b==null?'':' / '+Number(b).toLocaleString())+(b==null?'':'')+'</b><span>'+t+(b==null?' (no limit)':'')+'</span></div>'}
+ $('usage').innerHTML='<div class="qv-stat"><b>'+esc(u.plan)+'</b><span>Plan</span></div>'+st(u.members||0,u.max_members,'Members')+st(Number(u.records||0).toLocaleString(),u.max_records,'Records')}catch(e){}}
+function tabsDraw(){var t=[['members','Members',canList],['invites','Invitations',isAdm],['activity','Activity log',isAdm],['workspace','Workspace',true]].filter(function(x){return x[2]});
+ $('tabs').setAttribute('aria-label','Workspace sections');$('tabs').setAttribute('aria-orientation','horizontal');$('tabs').innerHTML=t.map(function(x){return '<button type="button" role="tab" id="team-tab-'+x[0]+'" aria-controls="pane" tabindex="'+(tab===x[0]?'0':'-1')+'" data-t="'+x[0]+'" aria-selected="'+(tab===x[0])+'">'+x[1]+'</button>'}).join('')}
+$('tabs').onclick=function(e){var b=e.target.closest('button[data-t]');if(b){tab=b.getAttribute('data-t');tabsDraw();draw().then(function(){var a=$('tabs').querySelector('[data-t="'+tab+'"]');if(a)a.focus()})}};
+$('tabs').onkeydown=function(e){var keys=['ArrowRight','ArrowLeft','Home','End'];if(keys.indexOf(e.key)<0)return;var bs=[].slice.call($('tabs').querySelectorAll('button[data-t]'));if(!bs.length)return;var at=bs.indexOf(document.activeElement),to=e.key==='Home'?0:e.key==='End'?bs.length-1:(at+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;e.preventDefault();tab=bs[to].getAttribute('data-t');tabsDraw();draw().then(function(){var a=$('tabs').querySelector('[data-t="'+tab+'"]');if(a)a.focus()})};
+function roleSel(cur,uid){return '<select class="qv-in" style="min-height:34px;padding:4px 8px;width:auto" data-role="'+uid+'" aria-label="Role">'+['admin','manager','staff','accountant','viewer'].filter(function(r){return isOwner||r!=='admin'}).map(function(r){return '<option value="'+r+'"'+(r===cur?' selected':'')+'>'+C.ROLE_LABEL[r]+'</option>'}).join('')+'</select>'}
+async function members(){
+ var r=await C.client.rpc('list_members',{p_org:org}); if(r.error)throw r.error; var rows=r.data||[];
+ var h='<div class="qv-card"><div class="qv-scroll"><table class="qv-tbl"><thead><tr><th>Person</th><th>Role</th><th></th></tr></thead><tbody>'+(Array.isArray(rows)?rows:[]).map(function(m){
+  var self=m.user_id===s.user.id, fixed=m.role==='owner'||!isAdm||(m.role==='admin'&&!isOwner);
+  return '<tr><td><b>'+esc(m.full_name||m.email)+'</b>'+(self?' <span class="qv-pill">You</span>':'')+'<div class="qv-mu" style="font-size:.85rem">'+esc(m.email)+'</div></td><td>'+(fixed?'<span class="qv-pill">'+esc(C.ROLE_LABEL[m.role])+'</span>':roleSel(m.role,m.user_id))+'</td><td style="text-align:right;white-space:nowrap">'+
+  (isOwner&&!self&&m.role!=='owner'?'<button class="qv-btn sm" data-own="'+m.user_id+'" data-nm="'+esc(m.email)+'">Make owner</button> ':'')+
+  ((isAdm&&m.role!=='owner'&&!(m.role==='admin'&&!isOwner))&&!self?'<button class="qv-btn sm dng" data-rm="'+m.user_id+'" data-nm="'+esc(m.email)+'">Remove</button>':'')+(self&&m.role!=='owner'?'<button class="qv-btn sm dng" data-rm="'+m.user_id+'" data-nm="you" data-self="1">Leave</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div></div>';
+ h+='<div class="qv-card" style="margin-top:16px"><h3>What each role can do</h3><div class="qv-scroll"><table class="qv-tbl"><tbody>'+Object.keys(C.ROLE_LABEL).map(function(k){return '<tr><td><b>'+C.ROLE_LABEL[k]+'</b></td><td class="qv-mu">'+esc(C.ROLE_DESC[k])+'</td></tr>'}).join('')+'</tbody></table></div></div>';
+ return h}
+async function invites(){
+ var r=await C.client.from('invitations').select('id,email,role,status,created_at,expires_at').eq('org_id',org).order('created_at',{ascending:false}).limit(50); if(r.error)throw r.error;
+ var h='<div class="qv-card"><h3>Invite someone</h3><form id="invf" class="qv-row" novalidate><input class="qv-in" id="ie" type="email" placeholder="their@email.com" style="flex:1;min-width:200px" aria-label="Email"><select class="qv-in" id="ir" style="width:auto" aria-label="Role">'+['manager','staff','accountant','viewer'].concat(isOwner?['admin']:[]).map(function(x){return '<option value="'+x+'">'+C.ROLE_LABEL[x]+'</option>'}).join('')+'</select><button class="qv-btn pri">Create invitation</button></form><p class="qv-err" id="ierr" role="alert"></p><div id="ilink"></div><p class="qv-mu" style="font-size:.85rem;margin:0">Invitations are not emailed automatically. Share the code and send it yourself. It works once, only for that email address, and expires in 7 days.</p></div>';
+ h+='<div class="qv-card" style="margin-top:16px"><h3>Recent invitations</h3><div class="qv-scroll"><table class="qv-tbl"><thead><tr><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>'+(r.data.length?r.data.map(function(i){var exp=i.status==='pending'&&new Date(i.expires_at)<new Date();var st=exp?'expired':i.status;return '<tr><td>'+esc(i.email)+'</td><td>'+esc(C.ROLE_LABEL[i.role])+'</td><td><span class="qv-pill '+(st==='accepted'?'ok':st==='pending'?'':'warn')+'">'+st+'</span></td><td style="text-align:right">'+(st==='pending'?'<button class="qv-btn sm" data-rev="'+i.id+'">Revoke</button>':'')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="qv-mu">No invitations yet.</td></tr>')+'</tbody></table></div></div>';
+ return h}
+async function activity(){var r=await C.client.rpc('org_audit',{p_org:org,p_limit:100}); if(r.error)throw r.error;
+ return '<div class="qv-card"><div class="qv-scroll"><table class="qv-tbl"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>'+(r.data.length?r.data.map(function(a){return '<tr><td style="white-space:nowrap">'+esc(new Date(a.created_at).toLocaleString())+'</td><td>'+esc(a.actor_email||'')+'</td><td>'+esc(a.action)+(a.detail&&a.detail.collection?' <span class="qv-mu">('+esc(a.detail.collection)+')</span>':'')+'</td></tr>'}).join(''):'<tr><td colspan="3" class="qv-mu">Nothing logged yet.</td></tr>')+'</tbody></table></div></div>'}
+function workspace(){
+ var h='<div class="qv-card"><h3>Workspace name</h3>'+(isAdm?'<form id="rnf" class="qv-row"><input class="qv-in" id="rn" value="'+esc(ws.name)+'" maxlength="120" style="flex:1;min-width:200px" aria-label="Workspace name"><button class="qv-btn">Rename</button></form><p class="qv-err" id="rnerr" role="alert"></p>':'<p>'+esc(ws.name)+'</p><p class="qv-mu">Only an owner or admin can rename it.</p>')+'</div>';
+ h+='<div class="qv-card" style="margin-top:16px"><h3>Leave or delete</h3>'+(isOwner?'<p class="qv-mu">Deleting removes every record, member and invitation in this workspace. This cannot be undone. Download a backup from Settings inside the workspace first.</p><button class="qv-btn dng" id="delws">Delete this workspace</button>':'<p class="qv-mu">Leave this workspace to end your access. Your business records remain with the workspace.</p><button class="qv-btn dng" id="leavews">Leave workspace</button>')+'</div>';return h}
+async function draw(){
+ var p=$('pane');p.setAttribute('aria-labelledby','team-tab-'+tab); p.innerHTML='<div class="qv-card qv-mu">Loading&hellip;</div>';
+ try{p.innerHTML=tab==='members'?await members():tab==='invites'?await invites():tab==='activity'?await activity():workspace()}catch(e){p.innerHTML='<div class="qv-card qv-err">'+esc(C.msg(e))+'</div>'}
+}
+$('pane').addEventListener('change',async function(e){var sel=e.target.closest('select[data-role]');if(!sel)return;try{var r=await C.client.rpc('set_member_role',{p_org:org,p_user:sel.getAttribute('data-role'),p_role:sel.value});if(r.error)throw r.error;C.toast('Role updated.')}catch(x){C.toast(C.msg(x),true);draw()}});
+$('pane').addEventListener('click',function(e){
+ var b=e.target.closest('button'); if(!b)return;
+ if(b.dataset.rm){var self=b.dataset.self==='1';confirmBox(self?'Leave workspace?':'Remove member?',self?'You will lose access to this workspace.':'<b>'+esc(b.dataset.nm)+'</b> will lose access immediately.',self?'Leave':'Remove',async function(){var r=await C.client.rpc('remove_member',{p_org:org,p_user:b.dataset.rm});if(r.error)throw r.error;if(self){location.href='workspaces.html'}else{C.toast('Member removed.');usage();draw()}})}
+ else if(b.dataset.own){confirmBox('Transfer ownership?','<b>'+esc(b.dataset.nm)+'</b> becomes the owner. You become an admin. Only the new owner can undo this.','Transfer',async function(){var r=await C.client.rpc('transfer_ownership',{p_org:org,p_user:b.dataset.own});if(r.error)throw r.error;location.reload()})}
+ else if(b.dataset.rev){C.client.rpc('revoke_invitation',{p_invitation:b.dataset.rev}).then(function(r){if(r.error)C.toast(C.msg(r.error),true);else{C.toast('Invitation revoked.');usage();draw()}})}
+ else if(b.id==='leavews'){confirmBox('Leave workspace?','You will lose access to <b>'+esc(ws.name)+'</b>. The workspace and its records will remain for other members.','Leave',async function(){var r=await C.client.rpc('remove_member',{p_org:org,p_user:s.user.id});if(r.error)throw r.error;try{localStorage.removeItem('qv_org')}catch(e){}location.href='workspaces.html'})}
+ else if(b.id==='delws'){confirmBox('Delete workspace?','This permanently deletes <b>'+esc(ws.name)+'</b> and all its data. Type the workspace name to confirm.','Delete forever',async function(txt){var r=await C.client.rpc('delete_organization',{p_org:org,p_confirm:txt});if(r.error)throw r.error;try{localStorage.removeItem('qv_org')}catch(e){}location.href='workspaces.html'},ws.name)}
+});
+$('pane').addEventListener('submit',async function(e){
+ e.preventDefault();
+ if(e.target.id==='invf'){$('ierr').textContent='';var em=$('ie').value.trim(),b=e.target.querySelector('button.pri');b.disabled=true;
+  try{var r=await C.client.rpc('create_invitation',{p_org:org,p_email:em,p_role:$('ir').value});if(r.error)throw r.error;
+   var link=new URL('auth.html',location.href);link.search='?mode=signup&invite='+r.data;
+   $('ilink').innerHTML='<div class="qv-note" style="margin-top:12px"><b>Invitation link for '+esc(em)+'</b> (shown once). The email contains only the code: <code style="word-break:break-all">'+esc(r.data)+'</code><br><code style="word-break:break-all" id="lk">'+esc(link.href)+'</code><div class="qv-row" style="margin-top:8px"><button type="button" class="qv-btn sm" id="cp">Copy link</button>'+(C.config.INVITE_EMAILS?'<button type="button" class="qv-btn sm" id="se">Email it now</button>':'')+'<a class="qv-btn sm" href="mailto:'+encodeURIComponent(em)+'?subject='+encodeURIComponent('You are invited to '+ws.name+' on QELVYRO')+'&body='+encodeURIComponent('Join the workspace here: '+link.href)+'">Open in email app</a></div></div>';
+   if($('se'))$('se').onclick=async function(){this.disabled=true;var x=await C.client.functions.invoke('send-invitation',{body:{org:org,email:em,token:r.data}});if(x.error||!(x.data&&x.data.sent)){C.toast('Could not send the email. Share the code instead.',true);this.disabled=false}else C.toast('Invitation emailed to '+em+'.')};
+   $('cp').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(link.href).then(function(){C.toast('Link copied.')},function(){C.toast('Select the link and copy it manually.',true)})};usage();
+  }catch(x){$('ierr').textContent=C.msg(x)}finally{b.disabled=false}}
+ else if(e.target.id==='rnf'){var n=$('rn').value.trim();var r=await C.client.rpc('rename_organization',{p_org:org,p_name:n});if(r.error){$('rnerr').textContent=C.msg(r.error)}else{ws.name=n;$('h').textContent=n;C.toast('Workspace renamed.')}}
+});
+tabsDraw(); usage(); draw();
+})();
+</script>
+<script src="assets/js/vip.js"></script><script src="assets/js/v6-public.js"></script>
+<script src="assets/js/v6.js" defer></script>
+<script src="assets/js/v6-account.js" defer></script>
+</body></html>

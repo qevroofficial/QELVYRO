@@ -1,0 +1,3 @@
+# Only needed if you deploy with the Supabase CLI. In the dashboard, switch "Verify JWT" off for jazzcash-return instead.
+[functions.jazzcash-return]
+verify_jwt = false

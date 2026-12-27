@@ -1,7 +1,17 @@
 -- Behavioural tests for roles, isolation, limits and Super Admin. Raises on first failure.
 \set ON_ERROR_STOP on
-create or replace function pg_temp.as_user(u uuid) returns void language plpgsql as $$
-begin perform set_config('request.jwt.claim.sub', u::text, false); perform set_config('request.jwt.claims', json_build_object('sub',u,'aal','aal1')::text, false); end $$;
+create or replace function pg_temp.as_user(u uuid) returns void language plpgsql as $
+begin perform set_config('request.jwt.claim.sub', u::text, false); perform set_config('request.jwt.claims', json_build_object('sub',u,'aal','aal1')::text, false); end $;
+create or replace function pg_temp.as_platform_owner(u uuid) returns void language plpgsql as $
+begin
+  perform set_config('request.jwt.claim.sub', u::text, false);
+  perform set_config('request.jwt.claims', json_build_object(
+    'sub',u,'aal','aal2',
+    'amr',json_build_array(json_build_object('method','totp','timestamp',extract(epoch from now())::bigint)),
+    'auth_time',extract(epoch from now())::bigint
+  )::text, false);
+  perform public.platform_owner_start_session();
+end $;
 create or replace function pg_temp.expect_fail(q text, label text) returns void language plpgsql as $$
 begin
   begin execute q; raise exception 'EXPECTED FAILURE BUT SUCCEEDED: %', label;
@@ -117,8 +127,8 @@ select pg_temp.expect_fail($q$select public.create_invitation((select v from ids
 select pg_temp.expect_fail($q$select public.delete_organization((select v from ids where k='orgA'),'Alpha Traders')$q$, 'non-owner deleting workspace');
 
 -- Super Admin: sees metadata only, can suspend; suspended org loses access
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
-do $$ declare o jsonb; n int; begin
+select pg_temp.as_platform_owner('00000000-0000-0000-0000-0000000000c1');
+do $ declare o jsonb; n int; begin
   o := public.admin_overview(); if (o->>'organizations')::int <> 2 then raise exception 'overview wrong: %', o; end if;
   select count(*) into n from public.records; if n<>0 then raise exception 'platform admin can read tenant records!'; end if;
   -- migration 010 disables manual plan assignment on purpose

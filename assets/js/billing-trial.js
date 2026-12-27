@@ -4,9 +4,10 @@
  function hideFree(){if(!box)return;Array.prototype.forEach.call(box.querySelectorAll('.qv-plan'),function(card){var h=card.querySelector('h3');if(h&&h.textContent.trim().toLowerCase()==='free')card.remove()})}
  if(box){hideFree();new MutationObserver(hideFree).observe(box,{childList:true,subtree:true})}
  var copy=document.querySelector('.qv-console>p[style*="font-size"]');
- if(copy)copy.textContent='No automatic charge is made when a trial ends. Choose and pay for a plan to continue. Existing workspace data is retained if access expires.';
+ if(copy)copy.textContent='Choose and pay for a plan to continue. Existing workspace data is retained if access expires.';
  if(!org)return;
  try{
+  var enabled=await C.client.rpc('public_trial_enabled');if(enabled.error||enabled.data!==true)return;
   var r=await C.client.rpc('org_trial_status',{p_org:org});if(r.error)throw r.error;var t=r.data||{};
   var host=document.getElementById('result');if(!host)return;
   var card=document.createElement('div');card.className='qv-note';card.style.marginBottom='18px';

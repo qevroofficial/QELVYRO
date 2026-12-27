@@ -11,14 +11,14 @@ do $$ begin
 end $$;
 
 -- Remove every old paid plan from public discovery without deleting referenced rows.
-update public.plans set is_archived=true,is_public=false where id<>'free' and id not in('starter','growth','business');
+update public.plans set is_archived=true,is_public=false where id<>'free' and id not in('starter-v2','growth-v2','business-v2');
 
 -- Editable starting values; owner can change these in Admin > Plans.
 insert into public.plans(id,name,description,max_members,max_records,features,sort_order,price_paisa,billing_days,currency_code,is_archived,is_public,is_featured,marketing_features)
 values
-('starter','Starter','Essential tools for a small business workspace.',2,5000,'{}'::jsonb,10,99900,30,'PKR',false,true,false,'["Customers and business records","Invoices and billing","Inventory management","Expense tracking","Basic reports"]'::jsonb),
-('growth','Growth','More control and collaboration as your business grows.',5,25000,'{}'::jsonb,20,199900,30,'PKR',false,true,true,'["Everything in Starter","Advanced reports","Quotations and projects","Data export and backups","Team invitations and permissions"]'::jsonb),
-('business','Business','Expanded capacity and management for growing teams.',15,100000,'{}'::jsonb,30,399900,30,'PKR',false,true,false,'["Everything in Growth","Advanced team management","Full reporting capabilities","Priority support","Complete backup and export"]'::jsonb)
+('starter-v2','Starter','Essential tools for a small business workspace.',2,5000,'{}'::jsonb,10,99900,30,'PKR',false,true,false,'["Customers and business records","Invoices and billing","Inventory management","Expense tracking","Basic reports"]'::jsonb),
+('growth-v2','Growth','More control and collaboration as your business grows.',5,25000,'{}'::jsonb,20,199900,30,'PKR',false,true,true,'["Everything in Starter","Advanced reports","Quotations and projects","Data export and backups","Team invitations and permissions"]'::jsonb),
+('business-v2','Business','Expanded capacity and management for growing teams.',15,100000,'{}'::jsonb,30,399900,30,'PKR',false,true,false,'["Everything in Growth","Advanced team management","Full reporting capabilities","Priority support","Complete backup and export"]'::jsonb)
 on conflict(id) do update set name=excluded.name,description=excluded.description,max_members=excluded.max_members,max_records=excluded.max_records,
  features=excluded.features,sort_order=excluded.sort_order,price_paisa=excluded.price_paisa,billing_days=excluded.billing_days,
  currency_code=excluded.currency_code,is_archived=false,is_public=true,is_featured=excluded.is_featured,marketing_features=excluded.marketing_features;

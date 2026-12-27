@@ -21,6 +21,7 @@ async function loadOverview(){
 }
 async function loadTrial(){
  var r=await C.client.rpc('admin_get_trial_settings');if(r.error)throw r.error;var x=r.data||{};
+ $('trial-enabled').checked=x.enabled===true;
  $('duration').value=x.duration_days||7;
  $('reminders').value=Array.isArray(x.reminder_hours)?x.reminder_hours.join(','):'48,24';
 }
@@ -81,8 +82,8 @@ $('trial-form').onsubmit=async function(e){
   var hrs=$('reminders').value.split(',').map(function(x){return Number(x.trim())}).filter(function(x){return Number.isInteger(x)&&x>0});
   if(!hrs.length||hrs.some(function(x){return x>168}))throw new Error('Enter reminder hours between 1 and 168, separated by commas.');
   if(!window.confirm('Save this trial policy for future trials? Existing trial end dates will remain unchanged.'))return;
-  var r=await C.client.rpc('admin_save_trial_settings',{p_duration_days:Number($('duration').value),p_reminder_hours:hrs});if(r.error)throw r.error;
-  status('Trial policy saved. It applies to future trials; existing trial end dates remain unchanged.');
+  var r=await C.client.rpc('admin_save_trial_settings_v2',{p_enabled:$('trial-enabled').checked,p_duration_days:Number($('duration').value),p_reminder_hours:hrs});if(r.error)throw r.error;
+  status('Trial policy saved. '+($('trial-enabled').checked?'New eligible accounts can claim a trial.':'New trial claims are disabled.')+' Existing active trials keep their original expiry dates.');
  }catch(err){$('trial-error').textContent=C.msg(err)}finally{b.disabled=false}
 };
 $('override-form').onsubmit=async function(e){

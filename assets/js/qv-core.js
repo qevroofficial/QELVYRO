@@ -44,6 +44,10 @@
     if (/Invalid login credentials/i.test(m)) return 'Email or password is incorrect.';
     if (/Email not confirmed/i.test(m)) return 'Please confirm your email first. Check your inbox for the confirmation link.';
     if (/User already registered/i.test(m)) return 'An account with this email already exists. Try signing in.';
+    if (/email_address_not_authorized|Email address not authorized/i.test(m)) return 'QELVYRO email delivery is not enabled for this recipient yet. The site owner must configure custom SMTP in Supabase Authentication settings.';
+    if (/over_email_send_rate_limit|email rate limit exceeded/i.test(m)) return 'The email sending limit has been reached. Please wait, or ask the site owner to configure custom SMTP in Supabase.';
+    if (/smtp|email provider|sending email|mail service/i.test(m)) return 'The email provider could not send this message. Please try again later; if it continues, contact QELVYRO support.';
+    if (/rate limit|too many requests|429/i.test(m)) return 'Too many attempts. Wait at least 60 seconds before requesting another code.';
     return m;
   }
   function toast(text, bad) {
@@ -57,12 +61,33 @@
   }
   async function getSession() { if (!client) return null; var r = await client.auth.getSession(); return r.data && r.data.session || null; }
   async function requireSession(back) {
+    var isAdminPage = location.pathname.indexOf('/admin/') >= 0 && location.pathname.indexOf('/admin/login.html') < 0;
     var s = await getSession();
-    if (!s) { var parts = location.pathname.split('/'), file = parts.pop() || 'index.html', dir = back ? (parts.pop() + '/') : ''; location.replace(back + 'auth.html?next=' + encodeURIComponent(dir + file + location.search)); return null; }
+    if (!s) {
+      if (isAdminPage) { location.replace('login.html'); return null; }
+      var parts = location.pathname.split('/'), file = parts.pop() || 'index.html', dir = back ? (parts.pop() + '/') : '';
+      location.replace(back + 'auth.html?next=' + encodeURIComponent(dir + file + location.search)); return null;
+    }
+    /* Every protected admin page revalidates the server-side owner session. */
+    if (isAdminPage && location.pathname.indexOf('/admin/mfa.html') < 0) {
+      var owner = await client.rpc('am_i_platform_admin');
+      if (owner.error || owner.data !== true) {
+        await client.auth.signOut();
+        location.replace('login.html');
+        return null;
+      }
+    }
     return s;
   }
   function safeNext(n, fallback) { return (n && /^[a-zA-Z0-9_\-\/\.]+(\?[a-zA-Z0-9_\-=&%\.]*)?$/.test(n) && n.indexOf('//') < 0 && n.indexOf('..') < 0) ? n : fallback; }
-  async function signOut(to) { try { if (client) await client.auth.signOut(); } catch (e) { } try { localStorage.removeItem('qv_org'); localStorage.removeItem('qv_ctx'); } catch (e) { } location.href = to || '/'; }
+  async function signOut(to) {
+    if (client && location.pathname.indexOf('/admin/') >= 0) {
+      try { await client.rpc('platform_owner_end_session'); } catch (e) { }
+    }
+    try { if (client) await client.auth.signOut(); } catch (e) { }
+    try { localStorage.removeItem('qv_org'); localStorage.removeItem('qv_ctx'); } catch (e) { }
+    location.href = to || '/';
+  }
   async function myWorkspaces() {
     var r = await client.from('memberships').select('role, organizations(id,name,status,plan_id,created_at)').order('created_at', { ascending: true });
     if (r.error) throw r.error;

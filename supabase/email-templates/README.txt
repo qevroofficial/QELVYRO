@@ -20,3 +20,5 @@ Important:
   the layout remains complete without animation.
 - Test on Gmail web/mobile and Outlook. At minimum, check a 320px-wide mobile viewport.
 - Do not replace {{ .Token }} with a hard-coded code.
+
+For required SMTP provider setup, Supabase Dashboard configuration, OTP flow mapping and delivery troubleshooting, see ../docs/AUTH_EMAIL_DELIVERY_SETUP.md.

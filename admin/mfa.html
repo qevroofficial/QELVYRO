@@ -51,7 +51,7 @@ function codeForm(factorId,buttonText){
   if(!/^\d{6}$/.test(code)){message('e','Enter all 6 digits from your authenticator app.');input.focus();return;}
   button.disabled=true;button.textContent='Verifying code…';
   try{
-   var result=await m.challengeAndVerify({factorId:factorId,code:code});
+   var result=await withTimeout(m.challengeAndVerify({factorId:factorId,code:code}),15000,'Authenticator verification');
    if(result&&result.error)throw result.error;
    message('e','Verification complete. Opening your secure owner dashboard…');
    /* mfa-guard starts the owner session and navigates after successful verification. */
@@ -61,9 +61,9 @@ function codeForm(factorId,buttonText){
 }
 async function draw(){
  box.innerHTML=heading+'<p class="qv-mu">Checking your authenticator…</p>';
- var factors=await m.listFactors();
+ var factors=await withTimeout(m.listFactors(),12000,'Authenticator lookup');
  if(factors.error)throw factors.error;
- var assurance=await m.getAuthenticatorAssuranceLevel();
+ var assurance=await withTimeout(m.getAuthenticatorAssuranceLevel(),12000,'Authenticator verification check');
  if(assurance.error)throw assurance.error;
  var verified=(factors.data&&factors.data.totp||[]).filter(function(f){return f.status==='verified'});
  if(verified.length&&assurance.data&&assurance.data.currentLevel!=='aal2'){
@@ -78,8 +78,8 @@ async function draw(){
   try{
    /* Remove abandoned, unverified TOTP enrollments before creating a fresh factor. */
    var all=(factors.data&&factors.data.all||[]).filter(function(f){return f.factor_type==='totp'&&f.status!=='verified'});
-   for(var i=0;i<all.length;i++){var removed=await m.unenroll({factorId:all[i].id});if(removed.error)throw removed.error;}
-   var enrolled=await m.enroll({factorType:'totp',friendlyName:'QELVYRO authenticator'});
+   for(var i=0;i<all.length;i++){var removed=await withTimeout(m.unenroll({factorId:all[i].id}),10000,'Old authenticator cleanup');if(removed.error)throw removed.error;}
+   var enrolled=await withTimeout(m.enroll({factorType:'totp',friendlyName:'QELVYRO authenticator'}),15000,'Authenticator setup');
    if(enrolled.error)throw enrolled.error;
    var factorId=enrolled.data.id,totp=enrolled.data.totp;
    box.innerHTML=heading+'<ol style="padding-left:20px"><li>Scan this QR code in Google Authenticator, Microsoft Authenticator, Authy or 1Password.<div style="background:#fff;padding:10px;display:inline-block;border-radius:10px;margin:8px 0"><img alt="Authenticator setup QR code" width="180" height="180" src="'+esc(totp.qr_code)+'"></div><p class="qv-mu">If scanning is unavailable, enter this setup key manually:</p><p><code>'+esc(totp.secret)+'</code></p></li><li>Enter the current 6-digit code shown in your app.</li></ol><form id="mfa-form" novalidate><label class="qv-fld"><span>6-digit authenticator code</span><input class="qv-in" id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label><p class="qv-err" id="e" role="alert" aria-live="polite"></p><button class="qv-btn pri" id="verify" type="submit" style="width:100%">Verify and enable</button></form>';

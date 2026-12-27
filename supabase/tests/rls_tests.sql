@@ -1,8 +1,8 @@
 -- Behavioural tests for roles, isolation, limits and Super Admin. Raises on first failure.
 \set ON_ERROR_STOP on
-create or replace function pg_temp.as_user(u uuid) returns void language plpgsql as $
-begin perform set_config('request.jwt.claim.sub', u::text, false); perform set_config('request.jwt.claims', json_build_object('sub',u,'aal','aal1')::text, false); end $;
-create or replace function pg_temp.as_platform_owner(u uuid) returns void language plpgsql as $
+create or replace function pg_temp.as_user(u uuid) returns void language plpgsql as $$
+begin perform set_config('request.jwt.claim.sub', u::text, false); perform set_config('request.jwt.claims', json_build_object('sub',u,'aal','aal1')::text, false); end $$;
+create or replace function pg_temp.as_platform_owner(u uuid) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', u::text, false);
   perform set_config('request.jwt.claims', json_build_object(
@@ -11,7 +11,7 @@ begin
     'auth_time',extract(epoch from now())::bigint
   )::text, false);
   perform public.platform_owner_start_session();
-end $;
+end $$;
 create or replace function pg_temp.expect_fail(q text, label text) returns void language plpgsql as $$
 begin
   begin execute q; raise exception 'EXPECTED FAILURE BUT SUCCEEDED: %', label;
@@ -129,7 +129,7 @@ select pg_temp.expect_fail($q$select public.delete_organization((select v from i
 
 -- Super Admin: sees metadata only, can suspend; suspended org loses access
 select pg_temp.as_platform_owner('00000000-0000-0000-0000-0000000000c1');
-do $ declare o jsonb; n int; begin
+do $$ declare o jsonb; n int; begin
   o := public.admin_overview(); if (o->>'organizations')::int <> 2 then raise exception 'overview wrong: %', o; end if;
   select count(*) into n from public.records; if n<>0 then raise exception 'platform admin can read tenant records!'; end if;
   -- migration 010 disables manual plan assignment on purpose

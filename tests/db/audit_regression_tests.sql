@@ -16,7 +16,7 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object(
     'sub',pg_temp.u(n)::text,
     'aal','aal2',
-    'amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',extract(epoch from now())::bigint)),
+    'amr',jsonb_build_array(jsonb_build_object('method','password','timestamp',extract(epoch from now())::bigint),jsonb_build_object('method','totp','timestamp',extract(epoch from now())::bigint)),
     'auth_time',extract(epoch from now())::bigint
   )::text, false);
   perform public.platform_owner_start_session();
@@ -29,7 +29,7 @@ declare i uuid:=gen_random_uuid(); begin insert into auth.users(id,email) values
 select pg_temp.mkuser(x) from unnest(array['root','root2','staff','owner','admin','member','payer','outsider']) x;
 insert into public.platform_admins(user_id) values(pg_temp.u('root'));
 update public.plans set price_paisa=100000 where id='pro';
-update public.plans set price_paisa=300000 where id='business';
+update public.plans set price_paisa=300000 where id='business-v2';
 
 -- 1. suspended platform accounts lose platform access
 update public.profiles set status='suspended' where id=pg_temp.u('root2');
@@ -67,25 +67,25 @@ select pg_temp.ok('invitations are rate limited per hour', (select count(*) from
 set role authenticated;
 
 -- 4. archived or non-PKR plans cannot be ordered
-reset role; update public.plans set is_archived=true where id='business'; set role authenticated;
+reset role; update public.plans set is_archived=true where id='business-v2'; set role authenticated;
 select pg_temp.act('payer');
-select pg_temp.ok('archived plan cannot be ordered', pg_temp.refused(format('select public.create_plan_order(%L,%L)',pg_temp.u('org3'),'business')));
-reset role; update public.plans set is_archived=false, currency_code='USD' where id='business'; set role authenticated;
-select pg_temp.ok('non-PKR plan cannot be ordered', pg_temp.refused(format('select public.create_plan_order(%L,%L)',pg_temp.u('org3'),'business')));
-reset role; update public.plans set currency_code='PKR' where id='business';
+select pg_temp.ok('archived plan cannot be ordered', pg_temp.refused(format('select public.create_plan_order(%L,%L)',pg_temp.u('org3'),'business-v2')));
+reset role; update public.plans set is_archived=false, currency_code='USD' where id='business-v2'; set role authenticated;
+select pg_temp.ok('non-PKR plan cannot be ordered', pg_temp.refused(format('select public.create_plan_order(%L,%L)',pg_temp.u('org3'),'business-v2')));
+reset role; update public.plans set currency_code='PKR' where id='business-v2';
 
 -- 5. trial override must never damage a paid plan
 update public.trial_claims set status='expired', started_at=now()-interval '9 days', ends_at=now()-interval '2 days' where org_id=pg_temp.u('org3');
-update public.organizations set plan_id='business', plan_until=now()+interval '25 days', trial_status='expired' where id=pg_temp.u('org3');
+update public.organizations set plan_id='business-v2', plan_until=now()+interval '25 days', trial_status='expired' where id=pg_temp.u('org3');
 set role authenticated; select pg_temp.act_owner('root');
 select pg_temp.ok('extend refused on a paid workspace', pg_temp.refused(format('select public.admin_set_trial_status(%L,%L,3,%L)',pg_temp.u('org3'),'extend','support goodwill')));
 select pg_temp.ok('revoke refused on a paid workspace', pg_temp.refused(format('select public.admin_set_trial_status(%L,%L,null,%L)',pg_temp.u('org3'),'revoke','support cleanup')));
 reset role;
-select pg_temp.ok('paid plan untouched', (select plan_id='business' and plan_until>now()+interval '20 days' from public.organizations where id=pg_temp.u('org3')));
+select pg_temp.ok('paid plan untouched', (select plan_id='business-v2' and plan_until>now()+interval '20 days' from public.organizations where id=pg_temp.u('org3')));
 
 -- 6. workspace with payment history: clear refusal, history kept
 set role authenticated; select pg_temp.act('payer');
-select order_id from public.create_plan_order(pg_temp.u('org3'),'business') \gset
+select order_id from public.create_plan_order(pg_temp.u('org3'),'business-v2') \gset
 select public.submit_manual_payment(:'order_id','jazzcash','Payer','TID-AUDIT-1','');
 do $$ declare m text; begin
   begin perform public.delete_organization(pg_temp.u('org3'),'Paying Co'); m:='deleted';
@@ -105,7 +105,7 @@ reset role;
 select pg_temp.ok('number counters have no direct grants', not has_table_privilege('anon','public.number_counters','select') and not has_table_privilege('authenticated','public.number_counters','update'));
 
 -- 8. CMS restore keeps the live page; unpublish works
-set role authenticated; select pg_temp.act('root');
+set role authenticated; select pg_temp.act_owner('root');
 insert into ids select 'page', public.platform_save_page(null,'audit-page','Audit page','','','index,follow','{"sections":[{"type":"text","body":"v1"}]}');
 select public.platform_publish_page(pg_temp.u('page'),true);
 select public.platform_save_page(pg_temp.u('page'),'audit-page','Audit page','','','index,follow','{"sections":[{"type":"text","body":"v2 draft"}]}');
@@ -135,7 +135,7 @@ select pg_temp.ok('analyst cannot create coupons', pg_temp.refused($q$select pub
 select pg_temp.ok('analyst cannot review payments', pg_temp.refused($q$select public.platform_review_manual_payment(gen_random_uuid(),true,'')$q$));
 
 -- 11. admin actions on missing targets must not report success
-select pg_temp.act('root');
+select pg_temp.act_owner('root');
 select pg_temp.ok('suspending a missing workspace fails', pg_temp.refused('select public.admin_set_org_status(gen_random_uuid(),''suspended'',''x'')'));
 select pg_temp.ok('suspending a missing user fails', pg_temp.refused('select public.admin_set_user_status(gen_random_uuid(),''suspended'',''x'')'));
 

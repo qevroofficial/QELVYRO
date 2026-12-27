@@ -3,6 +3,7 @@
 var C=window.QVCore, $=function(id){return document.getElementById(id)};
 if(!C||!C.configured){if(C)C.setupMissing();return;}
 /* A visit to this page always starts a fresh password-authenticated owner login. */
+try{await C.client.rpc('platform_owner_end_session');}catch(e){}
 try{await C.client.auth.signOut();}catch(e){}
 $('owner-login').addEventListener('submit',async function(e){
  e.preventDefault();

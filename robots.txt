@@ -1,11 +1,4 @@
 User-agent: *
 Disallow: /tests/
 Disallow: /supabase/
-Disallow: /admin/
-Disallow: /app/
-Disallow: /billing.html
-Disallow: /team.html
-Disallow: /workspaces.html
-Disallow: /check.html
 Allow: /
-Sitemap: https://qelvyro.netlify.app/sitemap.xml

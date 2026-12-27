@@ -41,7 +41,7 @@ if(document.documentElement.getAttribute('data-theme')==='dark')$('mark').src='a
 var inv=q.get('invite'); if(inv&&/^[a-f0-9]{64}$/.test(inv)){try{sessionStorage.setItem('qv_invite',inv)}catch(e){} $('invnote').hidden=false; if(!q.get('mode'))mode='signup'}
 var next=C.safeNext(q.get('next'),'workspaces.html');
 function draw(){
- var m=mode; $('nmw').hidden=m!=='signup'; $('nm').required=m==='signup'; $('emw').hidden=m==='reset'||m==='code'; $('pww').hidden=m==='forgot'||m==='code'||m==='otp'; $('cdw').hidden=m!=='code';
+ var m=mode; $('nmw').hidden=m!=='signup'; $('emw').hidden=m==='reset'||m==='code'; $('pww').hidden=m==='forgot'||m==='code'||m==='otp'; $('cdw').hidden=m!=='code';
  $('social').hidden=!(m==='login'||m==='signup'||m==='otp');
  $('ttl').textContent={login:'Sign in',signup:'Create your account',otp:'Sign in with a code',code:'Enter your code',forgot:'Reset your password',reset:'Choose a new password'}[m];
  $('sub').textContent=m==='code'?'If '+sentTo+' can receive one, a code is on its way. Check spam too.':m==='otp'?'No password needed. We email you a one-time code.':'';
@@ -58,26 +58,13 @@ async function send(k,em){
 }
 function askCode(k,em){kind=k;sentTo=em;mode='code';draw()}
 $('goog').addEventListener('click',async function(){
- $('err').textContent=''; this.disabled=true;
- try{
-  var r=await C.client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+'?mode=login&next='+encodeURIComponent(next)}});
-  if(r.error)throw r.error;
- }catch(err){$('err').textContent=C.msg(err);this.disabled=false}
+ this.disabled=true; var r=await C.client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+'?mode=login&next='+encodeURIComponent(next)}});
+ if(r.error){$('err').textContent=C.msg(r.error);this.disabled=false}
 });
 document.addEventListener('click',async function(e){if(e.target.id!=='again')return;e.preventDefault();try{await send(kind,sentTo);C.toast('New code requested.')}catch(x){$('err').textContent=C.msg(x)}});
-document.addEventListener('click',function(e){var target=e.target;var a=target&&target.closest?target.closest('a[data-m]'):null;if(a){e.preventDefault();mode=a.getAttribute('data-m');draw();var first=$('f').querySelector('input:not([disabled])');if(first&&!first.closest('[hidden]'))first.focus();}});
-$('f').addEventListener('input',function(e){if(e.target.matches('input'))$('err').textContent=''});
-$('f').addEventListener('keydown',function(e){
- if(e.key!=='Enter'||e.isComposing||e.target.tagName!=='INPUT')return;
- var visible=Array.from($('f').querySelectorAll('input')).filter(function(el){return !el.disabled&&!el.closest('[hidden]')});
- var index=visible.indexOf(e.target);
- if(index>=0&&index<visible.length-1){e.preventDefault();visible[index+1].focus();}
-});
+document.addEventListener('click',function(e){var a=e.target.closest('a[data-m]');if(a){e.preventDefault();mode=a.getAttribute('data-m');draw()}});
 C.client.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY'){recovery=true;mode='reset';draw()}});
-/* Render the complete auth form immediately. A slow or unavailable session lookup must not hide the name field, signup links, or recovery links. */
-draw();
-var oe=q.get('error_description')||new URLSearchParams(location.hash.slice(1)).get('error_description'); if(oe)$('err').textContent=C.msg({message:oe});
-(async function(){try{var s=await C.getSession(); if(s&&!recovery&&mode==='login'&&!/type=recovery/.test(location.hash)){location.replace(next)}}catch(err){$('err').textContent=C.msg(err)}})();
+(async function(){var s=await C.getSession(); if(s&&!recovery&&mode==='login'&&!/type=recovery/.test(location.hash)){location.replace(next)} draw(); var oe=q.get('error_description')||new URLSearchParams(location.hash.slice(1)).get('error_description'); if(oe)$('err').textContent=oe})();
 $('f').addEventListener('submit',async function(e){
  e.preventDefault(); var em=$('em').value.trim(), pw=$('pw').value, b=$('go'); $('err').textContent='';
  function bad(t){$('err').textContent=t}

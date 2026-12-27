@@ -1,3 +1,4 @@
+begin;
 -- 041: switchable trial issuance and screen-edge mobile workspace navigation support.
 -- Existing trial_claims and organizations expiry timestamps are intentionally preserved.
 insert into public.platform_settings(key,value)
@@ -89,3 +90,4 @@ begin
  insert into public.audit_log(org_id,actor,action) values(oid,auth.uid(),'workspace.created');
  return oid;
 end $$;
+commit;

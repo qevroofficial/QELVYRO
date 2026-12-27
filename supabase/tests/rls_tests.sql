@@ -7,7 +7,7 @@ begin
   perform set_config('request.jwt.claim.sub', u::text, false);
   perform set_config('request.jwt.claims', json_build_object(
     'sub',u,'aal','aal2',
-    'amr',json_build_array(json_build_object('method','totp','timestamp',extract(epoch from now())::bigint)),
+    'amr',json_build_array(json_build_object('method','password','timestamp',extract(epoch from now())::bigint),json_build_object('method','totp','timestamp',extract(epoch from now())::bigint)),
     'auth_time',extract(epoch from now())::bigint
   )::text, false);
   perform public.platform_owner_start_session();

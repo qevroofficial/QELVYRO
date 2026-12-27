@@ -4,6 +4,7 @@ const appCss=await readFile(new URL('../../app/app.css',import.meta.url),'utf8')
 const mobileCss=await readFile(new URL('../../assets/css/v6-app.css',import.meta.url),'utf8');
 assert.match(appCss,/#bottom\{[^}]*position:fixed/s);
 assert.match(mobileCss,/min-height:54px/);
+assert.match(mobileCss,/bottom:calc\\(8px \\+ var\\(--safe\\) \\+ var\\(--badge\\)\\)/);
 assert.match(mobileCss,/#bottom a\{[^}]*height:54px/s);
 assert.match(mobileCss,/body:not\(\.nonav\) #view\{padding-bottom:calc\(54px \+ 22px \+ var\(--safe\) \+ var\(--badge\)\) !important/s);
 assert.match(mobileCss,/html\.kb body:not\(\.nonav\) #view/);

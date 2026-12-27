@@ -60,7 +60,7 @@
     var s = await getSession();
     if (!s) { var parts = location.pathname.split('/'), file = parts.pop() || 'index.html', dir = back ? (parts.pop() + '/') : ''; location.replace(back + 'auth.html?next=' + encodeURIComponent(dir + file + location.search)); return null; }
     /* Every protected admin page revalidates the server-side owner session. */
-    if (/\\/admin\\//.test(location.pathname) && !/\\/admin\\/(login|mfa)\\.html$/.test(location.pathname)) {
+    if (location.pathname.indexOf('/admin/') >= 0 && location.pathname.indexOf('/admin/login.html') < 0 && location.pathname.indexOf('/admin/mfa.html') < 0) {
       var owner = await client.rpc('am_i_platform_admin');
       if (owner.error || owner.data !== true) {
         await client.auth.signOut();

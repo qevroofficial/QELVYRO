@@ -20,6 +20,8 @@ assert.match(core,/\/admin\/login\.html/);
 assert.match(login,/signInWithPassword/);
 assert.match(login,/am_i_platform_owner_identity/);
 assert.match(mfa,/platform_owner_start_session/);
+assert.match(core,/platform_owner_end_session/);
+assert.match(login,/platform_owner_end_session/);
 assert.match(mfa,/originalEnroll/);
 assert.match(mfa,/remove\.remove\(\)/);
 assert.match(roles,/Platform staff accounts cannot be created/);

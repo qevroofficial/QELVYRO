@@ -16,8 +16,47 @@
 2. Inspect the live Supabase migration history read-only. The project notes report migrations 001–024 as applied, but the applied state of 025–037 is not confirmed.
 3. Do not run `supabase db push` until the remote migration history and live schema are reconciled. It could attempt to replay earlier migrations.
 4. Test migration 038 on a disposable Supabase project first.
-5. If the live `platform_admins` table contains more than one row, migration 038 deliberately stops. Decide which account is the legitimate owner and remove other platform-admin assignments through a separately reviewed, audited operation before retrying. Do not guess.
-6. Back up production and verify restore before applying the migration to production.
+5. First inspect existing platform-admin assignments with the read-only query below. If there are multiple rows, migration 038 deliberately stops. Decide which account is the legitimate owner; do not guess.
+6. If and only if you have verified the intended owner email, reconcile duplicate assignments before migration 038 with the privileged SQL Editor transaction below. It removes only rows from `platform_admins`; it does not delete users, workspaces, or customer data.
+7. Back up production and verify restore before applying the migration to production.
+
+Read-only inspection:
+
+```sql
+select p.email, p.status, a.created_at
+from public.platform_admins a
+join public.profiles p on p.id=a.user_id
+order by a.created_at;
+```
+
+Pre-migration reconciliation, only when multiple platform-admin rows exist and the intended owner has been confirmed:
+
+```sql
+begin;
+
+do $
+declare
+  owner_user_id uuid;
+begin
+  select u.id into owner_user_id
+  from auth.users u
+  join public.profiles p on p.id=u.id
+  where lower(u.email)=lower('OWNER_EMAIL@example.com')
+    and u.email_confirmed_at is not null
+    and p.status='active';
+
+  if owner_user_id is null then
+    raise exception 'No active, email-confirmed owner account found; no changes made.';
+  end if;
+
+  delete from public.platform_admins;
+  insert into public.platform_admins(user_id) values(owner_user_id);
+end $;
+
+commit;
+```
+
+This deliberately replaces platform-admin assignments with one verified owner. Run it only after confirming the exact email; it is not a public app action.
 
 ## Designate the one owner
 

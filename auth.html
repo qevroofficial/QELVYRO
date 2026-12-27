@@ -19,7 +19,7 @@
 <div id="invnote" class="qv-note" hidden>You were invited to a workspace. Sign in or create an account with the <b>email address the invitation was sent to</b>.</div>
 <h1 id="ttl">Sign in</h1>
 <p class="qv-mu" id="sub"></p>
-<div id="social"><button type="button" class="qv-btn qv-google" id="goog">Continue with Google</button><div class="qv-or"><span>or</span></div></div>
+<div id="social"><button type="button" class="qv-btn qv-google" id="goog"><svg class="qv-google-mark" width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3c1.6-4.8 6.1-8.3 11.4-8.3z"/></svg><span>Continue with Google</span></button><div class="qv-or"><span>or</span></div></div>
 <form id="f" novalidate>
 <label class="qv-fld" id="nmw" hidden><span>Your name</span><input class="qv-in" id="nm" autocomplete="name" maxlength="120"></label>
 <label class="qv-fld" id="emw"><span>Email</span><input class="qv-in" id="em" type="email" autocomplete="email" required></label>
@@ -58,13 +58,23 @@ async function send(k,em){
 }
 function askCode(k,em){kind=k;sentTo=em;mode='code';draw()}
 $('goog').addEventListener('click',async function(){
- this.disabled=true; var r=await C.client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+'?mode=login&next='+encodeURIComponent(next)}});
- if(r.error){$('err').textContent=C.msg(r.error);this.disabled=false}
+ $('err').textContent=''; this.disabled=true;
+ try{
+  var r=await C.client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+'?mode=login&next='+encodeURIComponent(next)}});
+  if(r.error)throw r.error;
+ }catch(err){$('err').textContent=C.msg(err);this.disabled=false}
 });
 document.addEventListener('click',async function(e){if(e.target.id!=='again')return;e.preventDefault();try{await send(kind,sentTo);C.toast('New code requested.')}catch(x){$('err').textContent=C.msg(x)}});
 document.addEventListener('click',function(e){var a=e.target.closest('a[data-m]');if(a){e.preventDefault();mode=a.getAttribute('data-m');draw()}});
+$('f').addEventListener('input',function(e){if(e.target.matches('input'))$('err').textContent=''});
+$('f').addEventListener('keydown',function(e){
+ if(e.key!=='Enter'||e.isComposing||e.target.tagName!=='INPUT')return;
+ var visible=Array.from($('f').querySelectorAll('input')).filter(function(el){return !el.disabled&&!el.closest('[hidden]')});
+ var index=visible.indexOf(e.target);
+ if(index>=0&&index<visible.length-1){e.preventDefault();visible[index+1].focus();}
+});
 C.client.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY'){recovery=true;mode='reset';draw()}});
-(async function(){var s=await C.getSession(); if(s&&!recovery&&mode==='login'&&!/type=recovery/.test(location.hash)){location.replace(next)} draw(); var oe=q.get('error_description')||new URLSearchParams(location.hash.slice(1)).get('error_description'); if(oe)$('err').textContent=oe})();
+(async function(){var s=await C.getSession(); if(s&&!recovery&&mode==='login'&&!/type=recovery/.test(location.hash)){location.replace(next)} draw(); var oe=q.get('error_description')||new URLSearchParams(location.hash.slice(1)).get('error_description'); if(oe)$('err').textContent=C.msg({message:oe})})();
 $('f').addEventListener('submit',async function(e){
  e.preventDefault(); var em=$('em').value.trim(), pw=$('pw').value, b=$('go'); $('err').textContent='';
  function bad(t){$('err').textContent=t}

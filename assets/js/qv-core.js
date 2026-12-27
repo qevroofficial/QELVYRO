@@ -48,7 +48,16 @@
     if (/over_email_send_rate_limit|email rate limit exceeded/i.test(m)) return 'The email sending limit has been reached. Please wait, or ask the site owner to configure custom SMTP in Supabase.';
     if (/smtp|email provider|sending email|mail service/i.test(m)) return 'The email provider could not send this message. Please try again later; if it continues, contact QELVYRO support.';
     if (/rate limit|too many requests|429/i.test(m)) return 'Too many attempts. Wait at least 60 seconds before requesting another code.';
-    return m;
+    if (/invalid.*(otp|token)|token.*(invalid|expired)|otp_expired|otp_disabled/i.test(m)) return 'That verification code is incorrect or has expired. Request a new code and try again.';
+    if (/factor.*(not found|not verified)|no verified.*factor/i.test(m)) return 'No verified authenticator was found for this account. Contact the platform owner to recover MFA access.';
+    if (/a.?l.?2|aal2|assurance level/i.test(m)) return 'Complete the authenticator check first. Your account needs a verified two-factor session before this change can be saved.';
+    if (/password should be at least|weak password|password.*(short|weak)/i.test(m)) return 'Choose a stronger password with at least 8 characters.';
+    if (/user not found|signup is disabled|signups not allowed/i.test(m)) return 'We could not complete that account action. Check the details or contact QELVYRO support.';
+    if (/email.*(invalid|format)|invalid email/i.test(m)) return 'Enter a valid email address, such as name@example.com.';
+    if (/network|fetch|timeout|offline/i.test(m)) return 'Connection interrupted. Check your internet and try again.';
+    if (/challenge.*(expired|not found)|factor.*challenge/i.test(m)) return 'This verification request has expired. Return to sign-in and start a new verification.';
+    return 'We could not complete that request. Please try again. If the problem continues, contact QELVYRO support.';
+
   }
   function toast(text, bad) {
     var h = document.getElementById('qv-toasts');

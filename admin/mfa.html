@@ -19,94 +19,31 @@
 <script src="../assets/js/qv-core.js"></script>
 <script src="mfa-guard.js"></script>
 <script>
-/* Never leave the MFA page on its static Loading placeholder if an earlier script fails. */
-(function(){
- var box=document.getElementById('box');
- function fatal(message){
-  if(!box||!/^Loading…?$/.test((box.textContent||'').trim()))return;
-  box.innerHTML='<h1>Secure sign-in could not continue</h1><p class="qv-err" role="alert">'+String(message||'The MFA page could not start. Reload and try again.').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];})+'</p><button class="qv-btn pri" type="button" onclick="location.reload()">Retry</button> <a class="qv-btn" href="login.html">Back to owner sign-in</a>';
- }
- window.addEventListener('error',function(e){fatal(e.message||'A script failed to load.');});
- window.addEventListener('unhandledrejection',function(e){var r=e.reason;fatal(r&&r.message||'A secure sign-in request failed.');});
- setTimeout(function(){fatal('The MFA page did not finish starting. Check your connection and retry.');},20000);
-})();
 (async function(){
-'use strict';
-var C=QVCore,box=document.getElementById('box'),m=C&&C.client&&C.client.auth.mfa,esc=C&&C.esc;
-if(!C||!C.configured){if(C)C.setupMissing();return;}
-function withTimeout(promise,ms,label){
- var timer;
- return Promise.race([
-  Promise.resolve(promise),
-  new Promise(function(_,reject){timer=setTimeout(function(){reject(new Error(label+' timed out. Check your connection, then retry.'));},ms);})
- ]).finally(function(){clearTimeout(timer);});
-}
-var session;
-try{session=await withTimeout(C.requireSession('../'),12000,'Secure session check');}
-catch(err){
- box.innerHTML='<h1>Secure sign-in could not continue</h1><p class="qv-err" role="alert">'+C.esc(C.msg(err))+'</p><button class="qv-btn pri" id="retry-session" type="button">Retry</button> <a class="qv-btn" href="login.html">Back to owner sign-in</a>';
- document.getElementById('retry-session').addEventListener('click',function(){location.reload();});
- return;
-}
-if(!session)return;
-var heading='<h1>Two-factor sign-in</h1><p class="qv-mu">Enter the current 6-digit code from your authenticator app. Codes refresh automatically every 30 seconds.</p>';
-function message(id,value){var el=document.getElementById(id);if(el)el.textContent=value||'';}
-function showFailure(err,id){message(id,C.msg(err));}
-function bindClear(){var field=document.getElementById('c');if(field)field.addEventListener('input',function(){message('e','');field.value=field.value.replace(/\D/g,'').slice(0,6)});}
-function codeForm(factorId,buttonText){
- box.innerHTML=heading+'<form id="mfa-form" novalidate><label class="qv-fld"><span>6-digit authenticator code</span><input class="qv-in" id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label><p class="qv-err" id="e" role="alert" aria-live="polite"></p><button class="qv-btn pri" id="verify" type="submit" style="width:100%">'+buttonText+'</button></form>';
- bindClear();
- document.getElementById('mfa-form').addEventListener('submit',async function(e){
-  e.preventDefault();message('e','');
-  var input=document.getElementById('c'),button=document.getElementById('verify'),code=input.value.trim();
-  if(!/^\d{6}$/.test(code)){message('e','Enter all 6 digits from your authenticator app.');input.focus();return;}
-  button.disabled=true;button.textContent='Verifying code…';
-  try{
-   var result=await withTimeout(m.challengeAndVerify({factorId:factorId,code:code}),15000,'Authenticator verification');
-   if(result&&result.error)throw result.error;
-   message('e','Verification complete. Opening your secure owner dashboard…');
-   /* mfa-guard starts the owner session and navigates after successful verification. */
-  }catch(err){showFailure(err,'e');input.select();}
-  finally{button.disabled=false;button.textContent='Verify and continue';}
- });
-}
+var C=QVCore, box=document.getElementById('box'), esc=C.esc; if(!C.configured){C.setupMissing();return}
+var s=await C.requireSession('../'); if(!s)return; var m=C.client.auth.mfa;
 async function draw(){
- box.innerHTML=heading+'<p class="qv-mu">Checking your authenticator…</p>';
- var factors=await withTimeout(m.listFactors(),12000,'Authenticator lookup');
- if(factors.error)throw factors.error;
- var assurance=await withTimeout(m.getAuthenticatorAssuranceLevel(),12000,'Authenticator verification check');
- if(assurance.error)throw assurance.error;
- var verified=(factors.data&&factors.data.totp||[]).filter(function(f){return f.status==='verified'});
- if(verified.length&&assurance.data&&assurance.data.currentLevel!=='aal2'){
-  codeForm(verified[0].id,'Verify and continue');return;
+ var f=await m.listFactors(), a=await m.getAuthenticatorAssuranceLevel();
+ var ver=(f.data&&f.data.totp||[]).filter(function(x){return x.status==='verified'});
+ var h='<h1>Two-factor sign-in</h1><p class="qv-mu">Adds a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy, 1Password) to your sign-in.</p>';
+ if(ver.length&&a.data&&a.data.currentLevel==='aal2'){
+  box.innerHTML=h+'<p class="qv-ok"><b>Protected.</b> This session is verified with your authenticator.</p><div class="qv-row"><a class="qv-btn pri" href="index.html">Open Super Admin</a><button class="qv-btn dng" id="rm">Remove two-factor</button></div><p class="qv-err" id="e" role="alert"></p>';
+  document.getElementById('rm').onclick=async function(){if(!confirm('Remove two-factor from your account? If your platform requires it, you will lose Super Admin access.'))return;var r=await m.unenroll({factorId:ver[0].id});if(r.error)document.getElementById('e').textContent=C.msg(r.error);else draw()};
+ }else if(ver.length){
+  box.innerHTML=h+'<form id="f"><label class="qv-fld"><span>6-digit code</span><input class="qv-in" id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label><p class="qv-err" id="e" role="alert"></p><button class="qv-btn pri" style="width:100%">Verify</button></form>';
+  document.getElementById('f').onsubmit=async function(e){e.preventDefault();var r=await m.challengeAndVerify({factorId:ver[0].id,code:document.getElementById('c').value.trim()});if(r.error)document.getElementById('e').textContent=C.msg(r.error);else draw()};
+ }else{
+  box.innerHTML=h+'<p><button class="qv-btn pri" id="st">Set up two-factor</button></p><p class="qv-err" id="e" role="alert"></p>';
+  document.getElementById('st').onclick=async function(){
+   var r=await m.enroll({factorType:'totp',friendlyName:'QELVYRO '+new Date().toISOString().slice(0,10)});
+   if(r.error){document.getElementById('e').textContent=C.msg(r.error);return}
+   var fid=r.data.id;
+   box.innerHTML=h+'<ol style="padding-left:20px"><li>Scan this code with your authenticator app.<div style="background:#fff;padding:10px;display:inline-block;border-radius:10px;margin:8px 0"><img alt="QR code" width="180" height="180" src="'+esc(r.data.totp.qr_code)+'"></div><div class="qv-mu" style="font-size:.85rem">Cannot scan? Enter this key: <code>'+esc(r.data.totp.secret)+'</code></div></li><li style="margin-top:10px">Type the 6-digit code it shows.</li></ol><form id="f"><input class="qv-in" id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-digit code"><p class="qv-err" id="e" role="alert"></p><button class="qv-btn pri" style="width:100%">Turn on</button></form>';
+   document.getElementById('f').onsubmit=async function(e){e.preventDefault();var v=await m.challengeAndVerify({factorId:fid,code:document.getElementById('c').value.trim()});if(v.error)document.getElementById('e').textContent=C.msg(v.error);else draw()};
+  };
  }
- if(verified.length){
-  box.innerHTML=heading+'<p class="qv-ok"><b>Two-factor verification is complete.</b> Opening the owner dashboard…</p><a class="qv-btn pri" href="index.html">Continue to Super Admin</a>';return;
- }
- box.innerHTML=heading+'<p class="qv-mu">No verified authenticator is connected to this owner account yet. Set one up to protect the platform.</p><button class="qv-btn pri" id="setup" type="button">Set up authenticator</button><p class="qv-err" id="e" role="alert" aria-live="polite"></p>';
- document.getElementById('setup').addEventListener('click',async function(){
-  var button=this;message('e','');button.disabled=true;button.textContent='Preparing secure setup…';
-  try{
-   /* Remove abandoned, unverified TOTP enrollments before creating a fresh factor. */
-   var all=(factors.data&&factors.data.all||[]).filter(function(f){return f.factor_type==='totp'&&f.status!=='verified'});
-   for(var i=0;i<all.length;i++){var removed=await withTimeout(m.unenroll({factorId:all[i].id}),10000,'Old authenticator cleanup');if(removed.error)throw removed.error;}
-   var enrolled=await withTimeout(m.enroll({factorType:'totp',friendlyName:'QELVYRO authenticator'}),15000,'Authenticator setup');
-   if(enrolled.error)throw enrolled.error;
-   var factorId=enrolled.data.id,totp=enrolled.data.totp;
-   box.innerHTML=heading+'<ol style="padding-left:20px"><li>Scan this QR code in Google Authenticator, Microsoft Authenticator, Authy or 1Password.<div style="background:#fff;padding:10px;display:inline-block;border-radius:10px;margin:8px 0"><img alt="Authenticator setup QR code" width="180" height="180" src="'+esc(totp.qr_code)+'"></div><p class="qv-mu">If scanning is unavailable, enter this setup key manually:</p><p><code>'+esc(totp.secret)+'</code></p></li><li>Enter the current 6-digit code shown in your app.</li></ol><form id="mfa-form" novalidate><label class="qv-fld"><span>6-digit authenticator code</span><input class="qv-in" id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label><p class="qv-err" id="e" role="alert" aria-live="polite"></p><button class="qv-btn pri" id="verify" type="submit" style="width:100%">Verify and enable</button></form>';
-   bindClear();
-   document.getElementById('mfa-form').addEventListener('submit',async function(e){
-    e.preventDefault();message('e','');var input=document.getElementById('c'),verify=document.getElementById('verify'),code=input.value.trim();
-    if(!/^\d{6}$/.test(code)){message('e','Enter all 6 digits from your authenticator app.');input.focus();return;}
-    verify.disabled=true;verify.textContent='Verifying code…';
-    try{var result=await m.challengeAndVerify({factorId:factorId,code:code});if(result&&result.error)throw result.error;message('e','Authenticator verified. Opening your secure owner dashboard…');}
-    catch(err){showFailure(err,'e');input.select();}
-    finally{verify.disabled=false;verify.textContent='Verify and enable';}
-   });
-  }catch(err){showFailure(err,'e');button.disabled=false;button.textContent='Try setup again';}
- });
 }
-try{await draw();}catch(err){box.innerHTML=heading+'<p class="qv-err" role="alert">'+esc(C.msg(err))+'</p><button class="qv-btn" id="retry" type="button">Try again</button>';document.getElementById('retry').addEventListener('click',function(){draw().catch(function(e){box.innerHTML=heading+'<p class="qv-err" role="alert">'+esc(C.msg(e))+'</p>';});});}
+draw().catch(function(e){box.innerHTML='<p class="qv-err">'+esc(C.msg(e))+'</p>'});
 })();
 </script>
 <script src="../assets/js/vip.js"></script><script src="../assets/js/v6.js" defer></script>

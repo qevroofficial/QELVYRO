@@ -2,57 +2,48 @@
 'use strict';
 var C=window.QVCore;
 if(!C||!C.client)return;
-var m=C.client.auth.mfa;
-if(!m)return;
-function withTimeout(promise,ms,label){
- var timer;
- return Promise.race([
-  Promise.resolve(promise),
-  new Promise(function(_,reject){timer=setTimeout(function(){reject(new Error(label+' timed out. Check your connection, then retry.'));},ms);})
- ]).finally(function(){clearTimeout(timer);});
-}
-function ownerIdentity(){
- return withTimeout(C.client.rpc('am_i_platform_owner_identity'),8000,'Owner identity check').then(function(r){
-  if(r.error)throw r.error;
-  if(r.data!==true)throw new Error('This account is not the designated platform owner.');
-  return true;
- });
-}
-function startOwnerSession(){
- return withTimeout(C.client.rpc('platform_owner_start_session'),8000,'Secure owner session').then(function(r){
-  if(r.error)throw r.error;
-  try{sessionStorage.setItem('qv_owner_session_expires_at',String(r.data));}catch(e){}
-  return r.data;
- });
-}
 var originalRequire=C.requireSession;
 C.requireSession=async function(back){
- var session=await withTimeout(originalRequire(back),10000,'Secure session restore');
+ var session=await originalRequire(back);
  if(!session)return null;
- await ownerIdentity();
+ var identity=await C.client.rpc('am_i_platform_owner_identity');
+ if(identity.error||identity.data!==true){
+  await C.client.auth.signOut();
+  location.replace('login.html');
+  return null;
+ }
  return session;
 };
+var m=C.client.auth.mfa;
+if(!m)return;
 var originalEnroll=m.enroll.bind(m);
 m.enroll=async function(args){
- await ownerIdentity();
- return withTimeout(originalEnroll(args),15000,'Authenticator setup');
+ var identity=await C.client.rpc('am_i_platform_owner_identity');
+ if(identity.error||identity.data!==true)throw new Error('Only the designated platform owner can enroll an authenticator.');
+ return originalEnroll(args);
 };
 var originalVerify=m.challengeAndVerify.bind(m);
 m.challengeAndVerify=async function(args){
- await ownerIdentity();
- var result=await withTimeout(originalVerify(args),15000,'Authenticator verification');
- if(result&&result.error)throw result.error;
- await startOwnerSession();
- location.replace('index.html');
+ var identity=await C.client.rpc('am_i_platform_owner_identity');
+ if(identity.error||identity.data!==true)throw new Error('Only the designated platform owner can verify admin MFA.');
+ var result=await originalVerify(args);
+ if(!result.error){
+  var started=await C.client.rpc('platform_owner_start_session');
+  if(started.error)throw started.error;
+  try{sessionStorage.setItem('qv_owner_session_expires_at',String(started.data));}catch(e){}
+  location.replace('index.html');
+ }
  return result;
 };
 var originalAal=m.getAuthenticatorAssuranceLevel.bind(m);
 m.getAuthenticatorAssuranceLevel=async function(){
- var result=await withTimeout(originalAal(),10000,'Authenticator assurance check');
- if(result.error)throw result.error;
+ var result=await originalAal();
  if(result.data&&result.data.currentLevel==='aal2'){
-  await ownerIdentity();
-  await startOwnerSession();
+  var identity=await C.client.rpc('am_i_platform_owner_identity');
+  if(identity.error||identity.data!==true){location.replace('login.html');return result;}
+  var started=await C.client.rpc('platform_owner_start_session');
+  if(started.error){await C.client.auth.signOut();location.replace('login.html?reauth=1');return result;}
+  try{sessionStorage.setItem('qv_owner_session_expires_at',String(started.data));}catch(e){}
  }
  return result;
 };

@@ -5,14 +5,29 @@ create temp table results(name text, ok boolean);
 create temp table ids(k text primary key, v uuid);
 grant all on results, ids to public;
 create or replace function pg_temp.u(n text) returns uuid language sql as $$ select v from ids where k=n $$;
-create or replace function pg_temp.act(n text) returns void language sql as $$ select set_config('request.jwt.claim.sub', coalesce(pg_temp.u(n)::text,''), false) $$;
+create or replace function pg_temp.act(n text) returns void language plpgsql as $
+begin
+  perform set_config('request.jwt.claim.sub', coalesce(pg_temp.u(n)::text,''), false);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub',pg_temp.u(n)::text,'aal','aal1')::text, false);
+end $;
+create or replace function pg_temp.act_owner(n text) returns void language plpgsql as $
+begin
+  perform set_config('request.jwt.claim.sub', pg_temp.u(n)::text, false);
+  perform set_config('request.jwt.claims', jsonb_build_object(
+    'sub',pg_temp.u(n)::text,
+    'aal','aal2',
+    'amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',extract(epoch from now())::bigint)),
+    'auth_time',extract(epoch from now())::bigint
+  )::text, false);
+  perform public.platform_owner_start_session();
+end $;
 create or replace function pg_temp.ok(label text, cond boolean) returns void language sql as $$ insert into results values(label, coalesce(cond,false)) $$;
 -- true when the statement is refused
 create or replace function pg_temp.refused(q text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return true; end $$;
 create or replace function pg_temp.mkuser(n text) returns void language plpgsql as $$
 declare i uuid:=gen_random_uuid(); begin insert into auth.users(id,email) values(i,n||'@test.invalid'); insert into ids values(n,i); end $$;
 select pg_temp.mkuser(x) from unnest(array['root','root2','staff','owner','admin','member','payer','outsider']) x;
-insert into public.platform_admins(user_id) values(pg_temp.u('root')),(pg_temp.u('root2'));
+insert into public.platform_admins(user_id) values(pg_temp.u('root'));
 update public.plans set price_paisa=100000 where id='pro';
 update public.plans set price_paisa=300000 where id='business';
 
@@ -21,11 +36,11 @@ update public.profiles set status='suspended' where id=pg_temp.u('root2');
 insert into public.platform_roles(user_id,role_key,permissions) values(pg_temp.u('staff'),'support_agent','{"support.read":true}');
 set role authenticated;
 select pg_temp.act('root2');
-select pg_temp.ok('suspended platform admin is not an admin', not public.is_platform_admin());
+select pg_temp.ok('ordinary suspended user is not a platform owner', not public.is_platform_admin());
 select pg_temp.ok('suspended platform admin has no permission', not public.platform_has_permission('cms.publish'));
 reset role; update public.profiles set status='suspended' where id=pg_temp.u('staff'); set role authenticated;
 select pg_temp.act('staff');
-select pg_temp.ok('suspended scoped staff has no permission', not public.platform_has_permission('support.read'));
+select pg_temp.ok('platform role row cannot grant owner permission', not public.platform_has_permission('support.read'));
 
 -- 2. deleting a workspace must not grant a second trial
 select pg_temp.act('owner');
@@ -62,7 +77,7 @@ reset role; update public.plans set currency_code='PKR' where id='business';
 -- 5. trial override must never damage a paid plan
 update public.trial_claims set status='expired', started_at=now()-interval '9 days', ends_at=now()-interval '2 days' where org_id=pg_temp.u('org3');
 update public.organizations set plan_id='business', plan_until=now()+interval '25 days', trial_status='expired' where id=pg_temp.u('org3');
-set role authenticated; select pg_temp.act('root');
+set role authenticated; select pg_temp.act_owner('root');
 select pg_temp.ok('extend refused on a paid workspace', pg_temp.refused(format('select public.admin_set_trial_status(%L,%L,3,%L)',pg_temp.u('org3'),'extend','support goodwill')));
 select pg_temp.ok('revoke refused on a paid workspace', pg_temp.refused(format('select public.admin_set_trial_status(%L,%L,null,%L)',pg_temp.u('org3'),'revoke','support cleanup')));
 reset role;
@@ -110,12 +125,12 @@ do $$ begin
   perform pg_temp.ok('feature gate can be removed', not exists(select 1 from public.platform_list_collection_feature_rules()));
 end $$;
 
--- 10. scoped read roles work; still no write
+-- 10. legacy platform role rows cannot grant platform access
 reset role; update public.profiles set status='active' where id=pg_temp.u('staff');
 update public.platform_roles set role_key='analyst', permissions='{"analytics.read":true,"billing.read":true}' where user_id=pg_temp.u('staff');
 set role authenticated; select pg_temp.act('staff');
-select pg_temp.ok('analyst can read analytics', not pg_temp.refused('select public.platform_analytics_summary()'));
-select pg_temp.ok('analyst can read billing summary', not pg_temp.refused('select public.platform_billing_summary()'));
+select pg_temp.ok('ordinary user cannot read platform analytics', pg_temp.refused('select public.platform_analytics_summary()'));
+select pg_temp.ok('ordinary user cannot read platform billing', pg_temp.refused('select public.platform_billing_summary()'));
 select pg_temp.ok('analyst cannot create coupons', pg_temp.refused($q$select public.platform_save_coupon(null,'ABC','', 'fixed',1,'PKR',null,null,null,'{}',true)$q$));
 select pg_temp.ok('analyst cannot review payments', pg_temp.refused($q$select public.platform_review_manual_payment(gen_random_uuid(),true,'')$q$));
 

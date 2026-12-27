@@ -8,9 +8,9 @@
 - Do not add private application routes or user-generated workspace URLs to the public sitemap.
 
 ## Production sitemap and canonical URLs
-After choosing the production HTTPS domain, run:
+The configured production site is `https://qelvyro.netlify.app`. Generate canonical metadata and the sitemap with:
 ```sh
-python3 tools/sitemap.py https://your-production-domain.example
+python3 tools/sitemap.py https://qelvyro.netlify.app
 ```
 The generator writes sitemap.xml, updates robots.txt, and sets canonical and og:url tags on the public pages that exist locally. Commit and redeploy the generated files. Submit the sitemap in Google Search Console and Bing Webmaster Tools.
 

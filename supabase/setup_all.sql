@@ -3229,4 +3229,4 @@ begin
  insert into public.audit_log(org_id,actor,action) values(oid,auth.uid(),'workspace.created');
  return oid;
 end $$;
-
+commit;

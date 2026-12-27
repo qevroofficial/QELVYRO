@@ -63,6 +63,40 @@ join public.profiles p on p.id=a.user_id;
 
 The query must return exactly one row.
 
+If the query returns one row but it belongs to the wrong account, first confirm the intended account's email and UUID, then perform a deliberate owner transfer in SQL Editor. This is a privileged operator action, not an application feature:
+
+```sql
+begin;
+
+do $
+declare
+  new_owner_id uuid;
+  current_owner_count integer;
+begin
+  select count(*) into current_owner_count from public.platform_admins;
+  if current_owner_count <> 1 then
+    raise exception 'Expected exactly one current owner; found %. Reconcile manually first.', current_owner_count;
+  end if;
+
+  select u.id into new_owner_id
+  from auth.users u
+  join public.profiles p on p.id=u.id
+  where lower(u.email)=lower('NEW_OWNER_EMAIL@example.com')
+    and u.email_confirmed_at is not null
+    and p.status='active';
+
+  if new_owner_id is null then
+    raise exception 'No active, email-confirmed account matches the new owner email.';
+  end if;
+
+  update public.platform_admins set user_id=new_owner_id;
+end $;
+
+commit;
+```
+
+Do not run this transfer unless you have verified the account. The unique index continues to enforce one row throughout the update.
+
 ## Owner sign-in
 
 Open:

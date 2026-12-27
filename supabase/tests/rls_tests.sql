@@ -29,6 +29,7 @@ insert into auth.users(id,email,raw_user_meta_data) values
  ('00000000-0000-0000-0000-0000000000b1','owner@b.test','{}'),
  ('00000000-0000-0000-0000-0000000000c1','platform@q.test','{}');
 insert into public.platform_admins(user_id) values ('00000000-0000-0000-0000-0000000000c1');
+select pg_temp.expect_fail($q$insert into public.platform_admins(user_id) values ('00000000-0000-0000-0000-0000000000a1')$q$, 'database enforces exactly one platform owner');
 
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');

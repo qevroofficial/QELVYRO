@@ -57,10 +57,15 @@
   }
   async function getSession() { if (!client) return null; var r = await client.auth.getSession(); return r.data && r.data.session || null; }
   async function requireSession(back) {
+    var isAdminPage = location.pathname.indexOf('/admin/') >= 0 && location.pathname.indexOf('/admin/login.html') < 0;
     var s = await getSession();
-    if (!s) { var parts = location.pathname.split('/'), file = parts.pop() || 'index.html', dir = back ? (parts.pop() + '/') : ''; location.replace(back + 'auth.html?next=' + encodeURIComponent(dir + file + location.search)); return null; }
+    if (!s) {
+      if (isAdminPage) { location.replace((back || '') + 'login.html'); return null; }
+      var parts = location.pathname.split('/'), file = parts.pop() || 'index.html', dir = back ? (parts.pop() + '/') : '';
+      location.replace(back + 'auth.html?next=' + encodeURIComponent(dir + file + location.search)); return null;
+    }
     /* Every protected admin page revalidates the server-side owner session. */
-    if (location.pathname.indexOf('/admin/') >= 0 && location.pathname.indexOf('/admin/login.html') < 0 && location.pathname.indexOf('/admin/mfa.html') < 0) {
+    if (isAdminPage && location.pathname.indexOf('/admin/mfa.html') < 0) {
       var owner = await client.rpc('am_i_platform_admin');
       if (owner.error || owner.data !== true) {
         await client.auth.signOut();

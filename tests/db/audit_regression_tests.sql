@@ -5,12 +5,12 @@ create temp table results(name text, ok boolean);
 create temp table ids(k text primary key, v uuid);
 grant all on results, ids to public;
 create or replace function pg_temp.u(n text) returns uuid language sql as $$ select v from ids where k=n $$;
-create or replace function pg_temp.act(n text) returns void language plpgsql as $
+create or replace function pg_temp.act(n text) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', coalesce(pg_temp.u(n)::text,''), false);
   perform set_config('request.jwt.claims', jsonb_build_object('sub',pg_temp.u(n)::text,'aal','aal1')::text, false);
-end $;
-create or replace function pg_temp.act_owner(n text) returns void language plpgsql as $
+end $$;
+create or replace function pg_temp.act_owner(n text) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', pg_temp.u(n)::text, false);
   perform set_config('request.jwt.claims', jsonb_build_object(
@@ -20,7 +20,7 @@ begin
     'auth_time',extract(epoch from now())::bigint
   )::text, false);
   perform public.platform_owner_start_session();
-end $;
+end $$;
 create or replace function pg_temp.ok(label text, cond boolean) returns void language sql as $$ insert into results values(label, coalesce(cond,false)) $$;
 -- true when the statement is refused
 create or replace function pg_temp.refused(q text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return true; end $$;

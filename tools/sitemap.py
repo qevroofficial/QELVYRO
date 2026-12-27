@@ -37,7 +37,19 @@ for page, frequency, priority in PUBLIC_PAGES:
     og_url = f'<meta property="og:url" content="{escaped}">'
     content = re.sub(r'\s*<link rel="canonical"[^>]*>', '', content, flags=re.I)
     content = re.sub(r'\s*<meta property="og:url"[^>]*>', '', content, flags=re.I)
-    content = content.replace("</head>", f"\n{canonical}\n{og_url}\n</head>", 1)
+    content = re.sub(r'\s*<meta property="og:image"[^>]*>', '', content, flags=re.I)
+    content = re.sub(r'\s*<meta name="twitter:(card|title|description)"[^>]*>', '', content, flags=re.I)
+    title_match = re.search(r'<title>(.*?)</title>', content, flags=re.I | re.S)
+    description_match = re.search(r'<meta name="description" content="([^"]*)"', content, flags=re.I)
+    page_title = html.escape(title_match.group(1).strip() if title_match else "QELVYRO", quote=True)
+    page_description = html.escape(description_match.group(1).strip() if description_match else "QELVYRO business management workspace.", quote=True)
+    social = (
+        f'<meta property="og:image" content="{base}/assets/img/icon-512.png">\\n'
+        f'<meta name="twitter:card" content="summary">\\n'
+        f'<meta name="twitter:title" content="{page_title}">\\n'
+        f'<meta name="twitter:description" content="{page_description}">'
+    )
+    content = content.replace("</head>", f"\\n{canonical}\\n{og_url}\\n{social}\\n</head>", 1)
     file.write_text(content, encoding="utf-8")
 
 if not urls:

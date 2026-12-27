@@ -3138,6 +3138,7 @@ commit;
 
 
 -- ===== migrations/041_switchable_trial_policy_mobile_nav.sql =====
+begin;
 -- 041: switchable trial issuance and screen-edge mobile workspace navigation support.
 -- Existing trial_claims and organizations expiry timestamps are intentionally preserved.
 insert into public.platform_settings(key,value)

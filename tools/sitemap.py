@@ -4,9 +4,9 @@ import html
 import pathlib
 import sys
 
-if len(sys.argv) != 2:
-    sys.exit("Usage: python3 tools/sitemap.py https://your-domain.example")
-base = sys.argv[1].strip().rstrip("/")
+base = (sys.argv[1] if len(sys.argv) == 2 else "https://qelvyro.netlify.app").strip().rstrip("/")
+if len(sys.argv) > 2:
+    sys.exit("Usage: python3 tools/sitemap.py [https://your-domain.example]")
 if (not base.startswith("https://") or any(ch.isspace() for ch in base)
         or any(ch in base for ch in ['<', '>', '"', "'"])):
     sys.exit("Use a valid https:// site origin without spaces or quotes")

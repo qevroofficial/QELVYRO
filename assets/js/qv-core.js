@@ -44,6 +44,10 @@
     if (/Invalid login credentials/i.test(m)) return 'Email or password is incorrect.';
     if (/Email not confirmed/i.test(m)) return 'Please confirm your email first. Check your inbox for the confirmation link.';
     if (/User already registered/i.test(m)) return 'An account with this email already exists. Try signing in.';
+    if (/email_address_not_authorized|Email address not authorized/i.test(m)) return 'QELVYRO email delivery is not enabled for this recipient yet. The site owner must configure custom SMTP in Supabase Authentication settings.';
+    if (/over_email_send_rate_limit|email rate limit exceeded/i.test(m)) return 'The email sending limit has been reached. Please wait, or ask the site owner to configure custom SMTP in Supabase.';
+    if (/smtp|email provider|sending email|mail service/i.test(m)) return 'The email provider could not send this message. Please try again later; if it continues, contact QELVYRO support.';
+    if (/rate limit|too many requests|429/i.test(m)) return 'Too many attempts. Wait at least 60 seconds before requesting another code.';
     return m;
   }
   function toast(text, bad) {

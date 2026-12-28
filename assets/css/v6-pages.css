@@ -213,7 +213,7 @@
 .v-pricing .p-table{width:min(100%,56rem);max-width:100%;margin:clamp(1.25rem,4vw,2.5rem) auto;padding:0;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
 .v-pricing .p-table table{display:table;min-width:620px;width:100%;border-collapse:collapse}
 .v-pricing .p-table :is(th,td){padding:.75rem .85rem;line-height:1.4;vertical-align:top}
-@media(max-width:640px){.v-pricing .qv-plan{border-radius:16px}.v-pricing .p-table table{font-size:.875rem}}
+@media(max-width:640px){.v-pricing .qv-plan{border-radius:16px}.v-pricing .p-table{display:none}}
 .v-home .qv-ops-scene{transform-style:preserve-3d}
 .qv-ops-scene .ops-orbit{transform:translate(-50%,-50%) translateZ(-34px) rotateX(54deg) rotateZ(-18deg)}
 .qv-ops-scene .ops-orbit-b{transform:translate(-50%,-50%) translateZ(-18px) rotateX(62deg) rotateZ(28deg)}

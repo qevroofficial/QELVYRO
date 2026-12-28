@@ -78,6 +78,15 @@ with sync_playwright() as p:
                         pg.goto(BASE + path); pg.wait_for_timeout(1300)
                     for w in WIDTHS:
                         pg.set_viewport_size({'width': w, 'height': 860}); pg.wait_for_timeout(90)
+                        if path == 'pricing.html':
+                            pricing_layout = pg.evaluate("""() => ({
+                              comparison: getComputedStyle(document.querySelector('.p-table')).display,
+                              plans: [...document.querySelectorAll('#plans .qv-plan')].filter(e => getComputedStyle(e).display !== 'none').length
+                            })""")
+                            if w <= 640 and (pricing_layout['comparison'] != 'none' or not pricing_layout['plans']):
+                                errors.append((path, f'{w}px should use the visible plan cards instead of the wide comparison matrix: {pricing_layout}'))
+                            if w > 640 and pricing_layout['comparison'] == 'none':
+                                errors.append((path, f'{w}px should retain the comparison table'))
                         extra = pg.evaluate('document.documentElement.scrollWidth - innerWidth'); measured += 1
                         if extra > 0: overflow.append((scheme, current[0].split('?')[0], w, extra, pg.evaluate(WIDEST)))
                         if w == 1280:   # text contrast on the desktop layout (text over gradients is skipped)

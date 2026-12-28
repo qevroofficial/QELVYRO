@@ -13,6 +13,8 @@ shim.fresh()
 for uid, mail in (OWNER, CUST):
     one(f"insert into auth.users(id,email) values({lit(uid)},{lit(mail)});")
 one(f"insert into public.platform_admins(user_id) values({lit(OWNER[0])});")
+shim.MFA_USERS.add(OWNER[0])
+shim.rpc(OWNER[0], 'platform_owner_start_session', {})
 ORG = shim.rpc(CUST[0], 'create_organization', {'p_name': 'Live Shop'})
 BASE = shim.serve()
 RESULTS = []
@@ -38,7 +40,9 @@ with sync_playwright() as p:
     def session(who, path):
         ctx = browser.new_context()
         ctx.route('https://mock.supabase.co/**', shim.handle)
-        if who: ctx.add_init_script('localStorage.setItem("qv-auth",' + json.dumps(json.dumps(shim.session(*who))) + ')')
+        if who:
+            if who[0] in shim.MFA_USERS: shim.rpc(who[0], 'platform_owner_start_session', {})
+            ctx.add_init_script('localStorage.setItem("qv-auth",' + json.dumps(json.dumps(shim.session(*who))) + ')')
         pg = ctx.new_page(); pg.goto(BASE + path); pg.wait_for_timeout(1500)
         pg.evaluate("window.dispatchEvent(new Event('online'))"); pg.wait_for_timeout(1500)   # record the current position
         return pg
@@ -53,7 +57,7 @@ with sync_playwright() as p:
     admin3 = session(OWNER, 'admin/owner-control.html')
     admin3.fill('#reason', 'half typed note')
 
-    shim.rpc(OWNER[0], 'admin_update_plan', {'p_id': 'pro', 'p_name': 'Pro', 'p_max_members': 9, 'p_max_records': None, 'p_price_paisa': 333300, 'p_billing_days': 30, 'p_sort_order': 1, 'p_features': {}})
+    shim.rpc(OWNER[0], 'admin_update_plan', {'p_id': 'starter-v2', 'p_name': 'Starter', 'p_max_members': 9, 'p_max_records': None, 'p_price_paisa': 333300, 'p_billing_days': 30, 'p_sort_order': 1, 'p_features': {}})
     nudge(pricing); check('pricing page in another session shows the new price', until(pricing, lambda: '3,333' in pricing.inner_text('body')))
     nudge(admin2); check('second admin session refreshes itself', until(admin2, lambda: '3,333' in admin2.inner_text('#plan-rows')))
     nudge(admin3); admin3.wait_for_timeout(3000)

@@ -21,7 +21,7 @@ if(!session)return;
 var heading='<h1>Two-factor sign-in</h1><p class="qv-mu">Enter the current 6-digit code from your authenticator app. Codes refresh automatically every 30 seconds.</p>';
 function message(id,value){var el=document.getElementById(id);if(el)el.textContent=value||'';}
 function showFailure(err,id){message(id,C.msg(err));}
-function bindClear(){var field=document.getElementById('c');if(field)field.addEventListener('input',function(){message('e','');field.value=field.value.replace(/\D/g,'').slice(0,6)});}
+function bindClear(){var field=document.getElementById('c');if(field){field.addEventListener('input',function(){message('e','');field.value=field.value.replace(/\D/g,'').slice(0,6)});field.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();field.form.requestSubmit()}});}}
 function codeForm(factorId,buttonText){
  box.innerHTML=heading+'<form id="mfa-form" novalidate><label class="qv-fld"><span>6-digit authenticator code</span><input class="qv-in" id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label><p class="qv-err" id="e" role="alert" aria-live="polite"></p><button class="qv-btn pri" id="verify" type="submit" style="width:100%">'+buttonText+'</button></form><p><a href="login.html">Sign in again</a></p>';
  bindClear();

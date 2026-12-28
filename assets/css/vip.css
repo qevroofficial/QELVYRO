@@ -4,10 +4,10 @@
 @font-face{font-family:QScript;font-weight:700;font-display:swap;src:url(../fonts/dancing-script-latin-700-normal.woff2)}
 body,button,input,select,textarea{font-family:Outfit,system-ui,sans-serif!important}
 .script{font-family:QScript,cursive!important;font-weight:700;letter-spacing:0}
-.v{--i:#0c0c0e;--p:#f6f5f1;--c:#fff;--l:#dddcd6;--m:#5b5b62;overflow-x:clip}
+.v{--i:#0c0c0e;--p:#f6f5f1;--c:#fff;--l:#dddcd6;--m:#5b5b62}
 :root[data-theme=dark] .v{--i:#f5f4f0;--p:#0b0b0d;--c:#151518;--l:#2e2e34;--m:#a9a9b2}
 .v{color:var(--i)}.v .wrap{width:min(1160px,100% - 32px);margin:auto}
-.v section{padding:clamp(56px,9vw,120px) 0}
+.v section{padding:clamp(2.5rem,7vw,7.5rem) 0}
 .v h1{font-size:clamp(40px,8vw,92px)!important;line-height:.98!important;margin:0}
 .v h2{font-size:clamp(30px,5vw,56px)!important;line-height:1.05;margin:0 0 16px;border:0!important;padding:0!important}
 .v h1 .script,.v h2 .script{display:block;font-size:1.05em;line-height:1.2}

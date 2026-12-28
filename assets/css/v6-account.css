@@ -3,7 +3,7 @@
 .v-ws #list>.qv-mu,.v-team .qv-empty{border:2px dashed var(--qv-ln);text-align:center;padding:2rem}
 .v6-state{display:block;padding:.75rem 1rem;border-left:4px solid var(--qv-accent);border-radius:8px}
 .v6-state.pending,.v6-state.more{border-color:var(--qv-warn)}.v6-state.rejected{border-color:var(--qv-bad)}.v6-state.approved{border-color:var(--qv-ok)}
-.v-cms #page>section{padding:clamp(1.25rem,4vw,2.5rem);overflow-wrap:anywhere}
+.v-cms #page>section{padding:clamp(1.25rem,4vw,2.5rem);overflow-wrap:normal}
 .v-cms #page>section:first-child{border-top:4px solid var(--qv-accent)}
 .v-bill input[type=file]{padding:.6rem;border:2px dashed var(--qv-ln);border-radius:12px;width:100%}
 .v-bill.v6-wait .qv-console>*{visibility:hidden}

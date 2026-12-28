@@ -65,6 +65,7 @@ document.addEventListener('click',async function(e){if(e.target.id!=='again')ret
 document.addEventListener('click',function(e){var a=e.target.closest('a[data-m]');if(a){e.preventDefault();mode=a.getAttribute('data-m');draw()}});
 C.client.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY'){recovery=true;mode='reset';draw()}});
 (async function(){var s=await C.getSession(); if(s&&!recovery&&mode==='login'&&!/type=recovery/.test(location.hash)){location.replace(next)} draw(); var oe=q.get('error_description')||new URLSearchParams(location.hash.slice(1)).get('error_description'); if(oe)$('err').textContent=oe})();
+$('cd').addEventListener('keydown',function(e){if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();$('f').requestSubmit()});
 $('f').addEventListener('submit',async function(e){
  e.preventDefault(); var em=$('em').value.trim(), pw=$('pw').value, b=$('go'); $('err').textContent='';
  function bad(t){$('err').textContent=t}

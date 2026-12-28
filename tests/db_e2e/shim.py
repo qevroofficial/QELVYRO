@@ -4,7 +4,7 @@ Requests the pages send to https://mock.supabase.co are answered from a disposab
 with the caller's role and user id applied, so RLS and the SECURITY DEFINER checks really run.
 This is NOT PostgREST, GoTrue, Storage or Realtime: those still need a real Supabase project.
 """
-import base64, json, os, re, subprocess, functools, http.server, socketserver, threading, tempfile, shutil
+import base64, json, os, re, subprocess, functools, http.server, socketserver, threading, tempfile, shutil, time
 from urllib.parse import urlparse, parse_qsl
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -12,6 +12,7 @@ DB = 'qv_e2e_disposable'
 ENV = {**os.environ, 'PGHOST': os.environ.get('PGHOST', '/tmp/pg'), 'PGPORT': os.environ.get('PGPORT', '5433'), 'PGUSER': os.environ.get('PGUSER', 'postgres')}
 CORS = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*'}
 NAME = re.compile(r'^[a-z_][a-z0-9_]*$')
+MFA_USERS = set()
 
 
 class DbError(Exception):
@@ -48,7 +49,11 @@ def fresh():
 
 def as_user(uid, sql):
     role = 'authenticated' if uid else 'anon'
-    return psql(f"set request.jwt.claim.sub = {lit(uid or '')};\nset t.uid = {lit(uid or '')};\nset role {role};\n{sql}")
+    claims = {'sub': uid or '', 'role': role}
+    if uid in MFA_USERS:
+        now = int(time.time())
+        claims.update({'aal': 'aal2', 'amr': [{'method': 'password', 'timestamp': now}, {'method': 'totp', 'timestamp': now}]})
+    return psql(f"set request.jwt.claim.sub = {lit(uid or '')};\nset request.jwt.claims = {lit(json.dumps(claims))};\nset t.uid = {lit(uid or '')};\nset role {role};\n{sql}")
 
 
 @functools.lru_cache(None)
@@ -108,7 +113,11 @@ def memberships(uid):
 
 def jwt(uid):
     b = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b'=').decode()
-    return b({'alg': 'HS256'}) + '.' + b({'sub': uid, 'exp': 4102444800, 'role': 'authenticated'}) + '.sig'
+    claims = {'sub': uid, 'exp': 4102444800, 'role': 'authenticated'}
+    if uid in MFA_USERS:
+        now = int(time.time())
+        claims.update({'aal': 'aal2', 'amr': [{'method': 'password', 'timestamp': now}, {'method': 'totp', 'timestamp': now}]})
+    return b({'alg': 'HS256'}) + '.' + b(claims) + '.sig'
 
 
 def session(uid, email):
@@ -142,6 +151,8 @@ def handle(route, req):
             return js(rows)
         if u.path == '/auth/v1/user' and uid:
             return js({'id': uid, 'aud': 'authenticated', 'email': psql(f'select email from auth.users where id={lit(uid)};')})
+        if u.path == '/auth/v1/logout' and req.method == 'POST':
+            return route.fulfill(status=204, headers=CORS)
         ERRORS.append(('unhandled', req.method, u.path)); return js({'message': 'not available in the local test bridge'}, 501)
     except DbError as e:
         ERRORS.append((e.code, u.path.rsplit('/', 1)[1], e.message))

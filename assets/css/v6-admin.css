@@ -95,3 +95,47 @@
 .p-owner-brand .qv-grid,.p-owner-features .qv-grid,.p-owner-roles .qv-grid,.p-owner-support .qv-grid{min-width:0}
 @media(max-width:650px){.p-owner-features .feature{grid-template-columns:minmax(0,1fr)}.p-owner-roles .person{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.p-owner-support .qv-grid{grid-template-columns:minmax(0,1fr)}}
+
+
+/* QELVYRO admin shell refresh: responsive drawer, fluid type and consistent layout. */
+.adm-x{--adm-type:clamp(.875rem,calc(.82rem + .18vw),1rem);font-size:var(--adm-type);overflow-x:clip}
+.adm-x :is(h1,h2,h3,p,small,label,th,td,a,button){overflow-wrap:anywhere}
+.adm-x h1{font-size:clamp(1.55rem,calc(1.25rem + 1.25vw),2.35rem);line-height:1.12}
+.adm-x h2{font-size:clamp(1.15rem,calc(1.02rem + .55vw),1.55rem);line-height:1.2}
+.adm-x h3{font-size:clamp(1rem,calc(.94rem + .25vw),1.2rem)}
+.adm-x .qv-console{width:min(100%,88rem);padding-inline:clamp(14px,3vw,38px)}
+.adm-x .qv-card{min-width:0;padding:clamp(14px,2vw,22px);border-radius:16px}
+.adm-x .qv-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));min-width:0}
+.adm-x :is(input,select,textarea){max-width:100%;min-width:0;font-size:16px}
+.adm-x .qv-row{flex-wrap:wrap;min-width:0}
+.adm-x .qv-btn{max-width:100%;white-space:normal}
+.adm-x .qv-hdr{position:sticky;top:0;z-index:100;backdrop-filter:blur(18px);border-bottom:1px solid var(--qv-ln)}
+.adm-x .qv-hdr .qv-wrap{min-height:66px;flex-wrap:nowrap;gap:12px}
+.adm-x .qv-hdr .qv-nav{display:none!important}
+.adm-x .qv-logo{min-width:0;max-width:calc(100% - 56px);font-size:clamp(1rem,3vw,1.2rem)}
+.adm-x .qv-logo img{flex:none}
+.adm-x .adm-menu-toggle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border:1px solid var(--qv-ln);border-radius:12px;background:var(--qv-surf);color:var(--qv-ink);font-size:22px}
+.adm-x .side{position:fixed;z-index:130;inset:66px auto 0 0;width:min(290px,86vw);padding:18px 14px 28px;display:flex;flex-direction:column;flex-wrap:nowrap;gap:5px;overflow-y:auto;overscroll-behavior:contain;background:var(--qv-surf);border-right:1px solid var(--qv-ln);box-shadow:18px 0 48px #0002;transform:translateX(-110%);transition:transform .22s ease;max-width:none}
+.adm-x.admin-nav-open .side{transform:translateX(0)}
+.adm-x .side a{flex:none;min-height:46px;padding:0 13px;font-size:var(--adm-type);border-radius:11px}
+.adm-x .side a[aria-current=page]{background:color-mix(in srgb,var(--qv-accent) 12%,var(--qv-surf));box-shadow:inset 3px 0 0 var(--qv-accent)}
+.adm-x .adm-nav-backdrop{position:fixed;z-index:120;inset:66px 0 0;background:#08090dcc;opacity:0;pointer-events:none;transition:opacity .2s}
+.adm-x.admin-nav-open .adm-nav-backdrop{opacity:1;pointer-events:auto}
+.adm-x .qv-console{padding-top:clamp(20px,3vw,38px)}
+.adm-x .qv-tbl{min-width:620px}
+@media(min-width:1000px){
+ .adm-x .adm-menu-toggle{display:none}
+ .adm-x .side{position:fixed;inset:66px auto 0 0;width:252px;transform:none;box-shadow:none;padding:20px 14px}
+ .adm-x .adm-nav-backdrop{display:none}
+ .adm-x .qv-console{margin-left:252px;width:calc(100% - 252px);max-width:calc(88rem + 252px);padding-inline:clamp(22px,3vw,48px)}
+ .adm-x .qv-hdr .qv-wrap{padding-left:266px}
+}
+@media(max-width:520px){
+ .adm-x .qv-hdr .qv-wrap{padding-inline:12px}
+ .adm-x .qv-logo .qv-pill{display:none}
+ .adm-x .qv-console{padding-inline:12px}
+ .adm-x .qv-stat{min-width:0}
+ .adm-x .qv-row>*{flex:1 1 100%}
+ .adm-x .qv-tbl{min-width:560px}
+}
+@media(prefers-reduced-motion:reduce){.adm-x .side,.adm-x .adm-nav-backdrop{transition:none}}

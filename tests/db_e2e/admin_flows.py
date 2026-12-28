@@ -11,6 +11,8 @@ shim.fresh()
 for uid, mail in (OWNER, CUST, STAFF):
     one(f"insert into auth.users(id,email) values({lit(uid)},{lit(mail)});")
 one(f"insert into public.platform_admins(user_id) values({lit(OWNER[0])});")
+shim.MFA_USERS.add(OWNER[0])
+shim.rpc(OWNER[0], 'platform_owner_start_session', {})
 ORG = shim.rpc(CUST[0], 'create_organization', {'p_name': 'Customer Shop'})
 BASE = shim.serve()
 RESULTS, PAGE_ERRORS = [], []
@@ -37,7 +39,9 @@ with sync_playwright() as p:
     def open_as(who, path, answers=None, width=1280):
         ctx = browser.new_context(viewport={'width': width, 'height': 900})
         ctx.route('https://mock.supabase.co/**', shim.handle)
-        if who: ctx.add_init_script('localStorage.setItem("qv-auth",' + json.dumps(json.dumps(shim.session(*who))) + ')')
+        if who:
+            if who[0] in shim.MFA_USERS: shim.rpc(who[0], 'platform_owner_start_session', {})
+            ctx.add_init_script('localStorage.setItem("qv-auth",' + json.dumps(json.dumps(shim.session(*who))) + ')')
         pg = ctx.new_page(); pg.set_default_timeout(6000)
         pg.answers = list(answers or [])
         pg.on('dialog', lambda d: d.accept(pg.answers.pop(0) if d.type == 'prompt' and pg.answers else ''))
@@ -57,7 +61,8 @@ with sync_playwright() as p:
             pg = open_as(CUST, f'admin/{page}.html')
             body = pg.inner_text('body')
             visible = pg.evaluate("['app','content','panel','workspace','form'].some(i=>{const e=document.getElementById(i);return !!e&&!e.hidden&&e.offsetParent!==null})")
-            check(f'customer is refused on admin/{page}', not visible and any(w in body.lower() for w in ('denied', 'required', 'permission', 'not available', 'only')), body[:120])
+            owner_signin = pg.locator('#owner-login').is_visible()
+            check(f'customer is refused on admin/{page}', not visible and (owner_signin or any(w in body.lower() for w in ('denied', 'required', 'permission', 'not available', 'platform owner'))), body[:120])
             pg.context.close()
         for name, args in [('admin_overview', {}), ('admin_list_users', {'p_search': '', 'p_limit': 10, 'p_offset': 0}), ('admin_set_org_status', {'p_org': ORG, 'p_status': 'suspended', 'p_reason': 'test reason'}),
                            ('admin_update_plan', {'p_id': 'pro', 'p_name': 'x', 'p_max_members': 1, 'p_max_records': 1, 'p_price_paisa': 1, 'p_billing_days': 1, 'p_sort_order': 1, 'p_features': {}}),
@@ -80,8 +85,8 @@ with sync_playwright() as p:
         check('trial extension changes the end date', until(pg, lambda: one(f'select ends_at from public.trial_claims where org_id={lit(ORG)};') > before), before)
         ws = [e for e in one(f"select event_type from public.platform_change_events where org_id={lit(ORG)};").split('\n') if e]
         check('trial extension emits a workspace live event', ws, ws)
-        pg.click('[data-edit="pro"]'); pg.wait_for_selector('#p-price'); pg.fill('#p-price', '2750'); pg.fill('#p-members', '12'); pg.click('#plan-editor [type=submit]')
-        check('plan price and member limit saved', until(pg, lambda: one("select price_paisa||'/'||max_members from public.plans where id='pro';") == '275000/12'), one("select price_paisa||'/'||max_members from public.plans where id='pro';"))
+        pg.click('[data-edit="starter-v2"]'); pg.wait_for_selector('#p-price'); pg.fill('#p-price', '2750'); pg.fill('#p-members', '12'); pg.click('#plan-editor [type=submit]')
+        check('plan price and member limit saved', until(pg, lambda: one("select price_paisa||'/'||max_members from public.plans where id='starter-v2';") == '275000/12'), one("select price_paisa||'/'||max_members from public.plans where id='starter-v2';"))
         pg.reload(); check('new plan price shown after reload', until(pg, lambda: '2,750' in pg.inner_text('#plan-rows')))
         pg.fill('#org-id', ORG); pg.select_option('#trial-action', 'revoke'); pg.fill('#reason', 'abuse check revoke'); pg.click('#override-form [type=submit]')
         check('trial revoke removes access', until(pg, lambda: shim.rpc(CUST[0], 'org_trial_status', {'p_org': ORG})['has_access'] is False))
@@ -96,11 +101,10 @@ with sync_playwright() as p:
     # ---------- plan catalogue ----------
     def plans():
         pg = open_as(OWNER, 'admin/owner-plans.html')
-        for sel, val in (('#id', 'team'), ('#name', 'Team'), ('#price', '900'), ('#days', '30'), ('#members', '5'), ('#records', '500'), ('#sort', '5')): pg.fill(sel, val)
-        pg.click('#create [type=submit]')
-        check('plan created', until(pg, lambda: one("select price_paisa from public.plans where id='team';") == '90000'), pg.inner_text('#error'))
-        pg.answers = ['team-copy', 'Team copy']; pg.click('[data-dup="team"]')
-        check('plan duplicated', until(pg, lambda: one("select count(*) from public.plans where id='team-copy';") == '1'))
+        pg.wait_for_selector('#content:not([hidden])')
+        for sel, val in (('#plan-id', 'team'), ('#plan-name', 'Team'), ('#plan-price', '900'), ('#plan-days', '30'), ('#plan-members', '5'), ('#plan-records', '500'), ('#plan-sort', '5')): pg.fill(sel, val)
+        pg.click('#plan-form [type=submit]')
+        check('plan created', until(pg, lambda: one("select price_paisa from public.plans where id='team';") == '90000'), pg.inner_text('#form-error'))
         pg.answers = ['retiring this tier']; pg.click('[data-archive="team"]')
         check('plan archived', until(pg, lambda: one("select is_archived from public.plans where id='team';") == 't'))
         try:
@@ -176,18 +180,13 @@ with sync_playwright() as p:
 
     def roles():
         pg = open_as(OWNER, 'admin/owner-roles.html')
-        pg.fill('#query', 'staff@'); pg.click('#search'); row = pg.locator('#results .person').first
-        row.locator('select').select_option('analyst'); row.locator('input').fill('monthly reporting work'); row.locator('button:has-text("Assign / update")').click()
-        check('platform role assigned', until(pg, lambda: one(f"select role_key from public.platform_roles where user_id={lit(STAFF[0])};") == 'analyst'), pg.inner_text('#status'))
-        a = open_as(STAFF, 'admin/owner-analytics.html')
-        check('analyst can read analytics', until(a, lambda: 'Total accounts' in a.inner_text('body')), a.inner_text('body')[:150]); a.context.close()
-        b = open_as(STAFF, 'admin/owner-billing.html')
-        check('analyst can read billing', until(b, lambda: 'No verified paid invoices' in b.inner_text('body')), b.inner_text('body')[:200])
-        check('analyst has no coupon editor', not b.is_visible('#coupon-form')); b.context.close()
-        c = open_as(STAFF, 'admin/owner-control.html')
-        check('analyst cannot open the control centre', not c.is_visible('#content')); c.context.close()
-        pg.wait_for_timeout(500); pg.answers = ['project finished now']; pg.locator('#results button:has-text("Revoke platform role")').click()
-        check('platform role revoked', until(pg, lambda: one(f"select count(*) from public.platform_roles where user_id={lit(STAFF[0])};") == '0'), pg.inner_text('#status'))
+        check('staff role UI preserves single-owner policy', until(pg, lambda: 'platform staff accounts cannot be created' in pg.inner_text('#gate').lower()), pg.inner_text('#gate'))
+        check('staff role editor remains unavailable', not pg.is_visible('#panel'))
+        try:
+            shim.rpc(OWNER[0], 'platform_set_role', {'p_user_id': STAFF[0], 'p_role': 'analyst', 'p_permissions': {}, 'p_reason': 'test'})
+            check('single-owner policy refuses staff-role assignment', False)
+        except shim.DbError as e:
+            check('single-owner policy refuses staff-role assignment', e.code == '42501' and ('single-owner platform model' in e.message or 'permission denied for function platform_set_role' in e.message), e.message)
         pg.context.close()
 
     def payments():
@@ -195,10 +194,10 @@ with sync_playwright() as p:
         pg.check('#enabled'); pg.fill('#receiver-name', 'Test Receiver'); pg.fill('#jazzcash', '03001234567'); pg.click('#settings [type=submit]')
         check('receiving details saved', until(pg, lambda: shim.rpc(CUST[0], 'manual_payment_instructions', {}).get('receiver_name') == 'Test Receiver'), pg.inner_text('#settings-error'))
         def submit(ref):
-            o = shim.rpc(CUST[0], 'create_plan_order', {'p_org': ORG, 'p_plan': 'pro'})[0]
+            o = shim.rpc(CUST[0], 'create_plan_order', {'p_org': ORG, 'p_plan': 'starter-v2'})[0]
             return shim.rpc(CUST[0], 'submit_manual_payment', {'p_order_id': o['order_id'], 'p_method': 'jazzcash', 'p_sender_name': 'Ali', 'p_transaction_ref': ref})
         first = submit('TID100001')
-        check('a submitted payment does not activate the plan', one(f'select plan_id from public.organizations where id={lit(ORG)};') != 'pro' or shim.rpc(CUST[0], 'org_trial_status', {'p_org': ORG})['paid_active'] is False)
+        check('a submitted payment does not activate the plan', shim.rpc(CUST[0], 'org_trial_status', {'p_org': ORG})['paid_active'] is False)
         pg.click('#refresh'); pg.wait_for_timeout(900)
         row = pg.locator('#requests tr', has_text='TID100001')
         pg.answers = ['reference not found in statement']; row.locator('button:has-text("Reject")').click()
@@ -207,7 +206,7 @@ with sync_playwright() as p:
         row = pg.locator('#requests tr', has_text='TID100002'); pg.answers = ['']; row.locator('button:has-text("Approve")').click()
         check('payment approved', until(pg, lambda: one(f'select status from public.manual_payment_submissions where id={lit(second)};') == 'approved'), pg.inner_text('#status'))
         st = shim.rpc(CUST[0], 'org_trial_status', {'p_org': ORG})
-        check('approval activates the paid plan', st['paid_active'] and st['plan_id'] == 'pro', st)
+        check('approval activates the paid plan', st['paid_active'] and st['plan_id'] == 'starter-v2', st)
         check('approval creates one invoice', one(f'select count(*) from public.platform_invoices where org_id={lit(ORG)};') == '1')
         try:
             shim.rpc(OWNER[0], 'platform_review_manual_payment', {'p_id': second, 'p_approve': True}); check('second approval is refused', False)

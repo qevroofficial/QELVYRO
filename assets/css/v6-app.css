@@ -28,7 +28,7 @@
 @media(max-width:520px){
  #app .g2,.modal .g2{grid-template-columns:minmax(0,1fr)}
  #app .row{flex-wrap:wrap;row-gap:4px}
- #app .row .rt,#app .row .rs{white-space:normal;overflow-wrap:anywhere}
+ #app .row .rt,#app .row .rs{white-space:normal;word-break:normal;overflow-wrap:normal}
  .modal .mf{flex-direction:column-reverse}
  .modal .mf>*{width:100%;flex:none}
  #app .seg{max-width:100%;overflow-x:auto}
@@ -155,7 +155,7 @@
 #view .acts{gap:8px}
 #view .acts .btn,#view .qa button{min-height:44px}
 #view :is(.card,.cols,.rows,.row,.kv,.hd,.ed,.edbar){min-width:0}
-#view :is(.rt,.rs,.mu,.note,.ban,.empty){overflow-wrap:anywhere}
+#view :is(.rt,.rs,.mu,.note,.ban,.empty){word-break:normal;overflow-wrap:normal}
 #view .rows>.row{gap:12px;padding:12px 14px}
 #view .rows>.row :is(.rm,.rr){min-width:0}
 #view .rows>.row .rr{text-align:right;overflow-wrap:anywhere}
@@ -270,5 +270,5 @@
     overflow:visible!important;
   }
   html.kb body:not(.nonav) #view{padding-bottom:calc(var(--kb) + 20px)!important}
-  body{overflow-x:hidden;overflow-y:auto}
+  body{overflow-y:auto}
 }

@@ -54,3 +54,12 @@ jobs:
           python tests/db_e2e/rpc_sweep.py
           python tests/db_e2e/admin_flows.py
           python tests/db_e2e/live_flows.py
+      - name: Responsive browser checks and screenshots
+        run: python tests/db_e2e/responsive.py "$RUNNER_TEMP/qv-responsive-screenshots"
+      - name: Upload responsive screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: responsive-screenshots
+          path: ${{ runner.temp }}/qv-responsive-screenshots/
+          if-no-files-found: ignore

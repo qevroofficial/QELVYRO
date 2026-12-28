@@ -5,7 +5,7 @@
 html[data-theme=dark]{--qv-bg:#0A0A0B;--qv-surf:#18181B;--qv-soft:#121214;--qv-ink:#F8FAFC;--qv-mu:#9D9DA6;--qv-vio:#18181B;--qv-vio-d:#D4D4D8;--qv-lav:#27272A;--qv-ln:#2C2C31;
  --qv-ok:#22C55E;--qv-warn:#F59E0B;--qv-bad:#EF4444;--qv-info:#38BDF8;--qv-sh:0 1px 2px rgba(0,0,0,.4),0 18px 40px -22px rgba(0,0,0,.8)}
 *{box-sizing:border-box}
-body.qv-page{margin:0;background:var(--qv-bg);color:var(--qv-ink);font-family:var(--qv-font);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body.qv-page{margin:0;background:var(--qv-bg);color:var(--qv-ink);font-family:var(--qv-font);font-size:clamp(15px,calc(14px + .2vw),16px);line-height:1.6;-webkit-font-smoothing:antialiased}
 .qv-page h1,.qv-page h2,.qv-page h3{line-height:1.15;letter-spacing:-.02em;margin:0 0 .5em}
 .qv-page h1{font-size:clamp(2rem,5.5vw,3.6rem);font-weight:750}
 .qv-page h2{font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:700}
@@ -193,7 +193,7 @@ body:has(input[type=password]) .qv-card{border-top:6px solid #0c0c0d;border-radi
 .qv-wrap,.qv-card,.qv-grid>*,.qv-row>*{min-width:0}
 @media (max-width:420px){.qv-row{flex-wrap:wrap}.qv-in,textarea,select{max-width:100%}pre,code{white-space:pre-wrap;overflow-wrap:anywhere}iframe{max-width:100%}}
 .sr-h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media (max-width:420px){body.qv-page{overflow-wrap:anywhere}.qv-page fieldset{min-width:0}.qv-page .qv-grid{grid-template-columns:minmax(0,1fr)}.qv-page input,.qv-page select,.qv-page textarea{min-width:0;width:100%}.qv-page input[type=checkbox],.qv-page input[type=radio]{width:auto}}
+@media (max-width:420px){body.qv-page{word-break:normal;overflow-wrap:normal}.qv-page fieldset{min-width:0}.qv-page .qv-grid{grid-template-columns:minmax(0,1fr)}.qv-page input,.qv-page select,.qv-page textarea{min-width:0;width:100%}.qv-page input[type=checkbox],.qv-page input[type=radio]{width:auto}}
 /* document, settings and admin layouts */
 .qv-page main h1{margin-bottom:.4em}
 .qv-page main:not(:has(.qv-card)) h2{border-top:2px solid currentColor;padding-top:18px;margin-top:40px;font-size:24px}

@@ -38,3 +38,21 @@
   C.client.rpc('am_i_platform_admin').then(function(r){if(r.error||r.data!==true)return;window.QVLive.watchPlatform(function(){show()});});
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&pending&&!dirty())location.reload()});
 })();
+
+/* Responsive admin navigation: desktop rail + accessible mobile drawer. */
+(function(){
+ var body=document.body,side=document.querySelector('nav.side'),hdr=document.querySelector('.qv-hdr');
+ if(!side||!hdr)return;
+ var wrap=hdr.querySelector('.qv-wrap');if(!wrap)return;
+ var toggle=document.createElement('button');toggle.type='button';toggle.className='adm-menu-toggle';toggle.setAttribute('aria-label','Open admin navigation');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','admin-navigation');toggle.innerHTML='&#9776;';
+ side.id='admin-navigation';side.setAttribute('aria-label','Admin navigation');
+ wrap.insertBefore(toggle,wrap.firstChild);
+ var backdrop=document.createElement('div');backdrop.className='adm-nav-backdrop';backdrop.setAttribute('aria-hidden','true');body.appendChild(backdrop);
+ function close(){body.classList.remove('admin-nav-open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open admin navigation');toggle.innerHTML='&#9776;'}
+ function open(){body.classList.add('admin-nav-open');toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','Close admin navigation');toggle.innerHTML='&#10005;'}
+ toggle.addEventListener('click',function(){body.classList.contains('admin-nav-open')?close():open()});
+ backdrop.addEventListener('click',close);
+ side.addEventListener('click',function(e){if(e.target.closest('a'))close()});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+ window.addEventListener('resize',function(){if(window.innerWidth>=1000)close()});
+})();

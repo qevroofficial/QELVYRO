@@ -3231,3 +3231,12 @@ begin
  return oid;
 end $$;
 commit;
+
+ 
+-- ===== migrations/042_enable_seven_day_trials_for_eligible_accounts.sql =====
+begin;
+insert into public.platform_settings(key,value) values ('trial_enabled','true'::jsonb)
+on conflict(key) do update set value=excluded.value;
+insert into public.platform_settings(key,value) values ('trial_duration_days','7'::jsonb)
+on conflict(key) do update set value=excluded.value;
+commit;

@@ -523,3 +523,20 @@ html[data-theme=dark] #side a.nv.on,html[data-theme=dark] #side a.nv.on>span{col
 .card>h3{font-size:19px}
 @media (prefers-reduced-motion:reduce){#view>*,main>.card{animation:none}}
 html[data-theme] .av.lgx.lgx.lgx:not(.ok):not(.warn):not(.bad):not(.neu):not(.info){color:var(--brandink)!important}
+
+
+/* Fluid type scale: desktop hierarchy remains intact and scales smoothly on narrow screens. */
+html{font-size:clamp(14px,calc(13px + .22vw),16px)}
+:root{
+ --tx1:clamp(11px,calc(10.5px + .12vw),12px);
+ --tx2:clamp(12px,calc(11.5px + .14vw),13px);
+ --tx3:clamp(14px,calc(13px + .28vw),15px);
+ --tx4:clamp(15px,calc(14px + .35vw),17px);
+ --tx5:clamp(18px,calc(16px + .55vw),20px);
+ --tx6:clamp(22px,calc(19px + .9vw),26px)
+}
+#view{padding-inline:clamp(12px,calc(10px + 1vw),32px)}
+#top h1{font-size:clamp(18px,calc(16px + .65vw),24px)}
+.card>h3,.card h3,.sec h3{font-size:clamp(15px,calc(14px + .28vw),19px)}
+.hero .big{font-size:clamp(34px,calc(28px + 2vw),46px)}
+.btn{font-size:clamp(13px,calc(12.5px + .15vw),14.5px)}
